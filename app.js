@@ -2,6 +2,8 @@ const EVENTS = [
   { label: "Event Name", file: "data/template/template.json" },
   { label: "Frosty Faustings XVII", file: "data/frosty-faustings-xvii/frosty-faustings-xvii.json" },
   { label: "Genesis X3", file: "data/genesis-x3/genesis-x3.json" },
+  { label: "Frosty Faustings XIX", file: "data/frosty-faustings-xix/frosty-faustings-xix.json" },
+  { label: "Genesis X4", file: "data/genesis-x4/genesis-x4.json" },
 ];
 
 const ADDITIONAL_TIMEZONES = [
@@ -152,6 +154,52 @@ function getTimeColumns(timeSlots, timeZone) {
   return columns;
 }
 
+// ── Event dates and status ──────────────────────────────────────────
+
+// A day can be listed with only its date until its stream schedule is out
+function hasSchedule(day) {
+  return Boolean(day.startTime && day.endTime && day.streams && day.streams.length);
+}
+
+// Midnight at the start of a "YYYY-MM-DD" date in the given timezone, in epoch ms
+function getMidnight(isoDate, timeZone) {
+  const utcMidnight = Date.parse(`${isoDate}T00:00:00Z`);
+  // The "sv" locale formats as "YYYY-MM-DD HH:MM:SS"
+  const offsetAt = (ms) =>
+    Date.parse(new Date(ms).toLocaleString("sv", { timeZone }).replace(" ", "T") + "Z") - ms;
+  return utcMidnight - offsetAt(utcMidnight - offsetAt(utcMidnight));
+}
+
+// Start and end of a day in epoch ms: its stream times, or the whole date without them
+function getDayRange(day, timeZone) {
+  if (hasSchedule(day)) {
+    return { start: new Date(day.startTime).getTime(), end: new Date(day.endTime).getTime() };
+  }
+  const nextDate = new Date(Date.parse(`${day.date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  return { start: getMidnight(day.date, timeZone), end: getMidnight(nextDate, timeZone) };
+}
+
+function getEventRange(data) {
+  const { days, timezone } = data;
+  return {
+    start: getDayRange(days[0], timezone).start,
+    end: getDayRange(days[days.length - 1], timezone).end,
+  };
+}
+
+function getEventStatus({ start, end }) {
+  const now = Date.now();
+  if (now < start) return "upcoming";
+  return now <= end ? "current" : "ended";
+}
+
+function formatDateRange(days) {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  });
+  return formatter.formatRange(new Date(days[0].date), new Date(days[days.length - 1].date));
+}
+
 // ── Shareable links ─────────────────────────────────────────────────
 
 // An event's folder name is its id in links: ?event=genesis-x3&day=2
@@ -231,68 +279,55 @@ async function init() {
   const eventSelect = document.getElementById("eventSelect");
   const daySelect = document.getElementById("scheduleSelect");
 
-  // Fetch all event JSONs to get their first/last date for sorting & default selection
+  // Fetch all event JSONs to sort them and pick the default. Events that fail to
+  // load are left out rather than breaking the rest of the site.
   const allEventMeta = await Promise.all(
     EVENTS.map(async (e) => {
       try {
         const res = await fetch(e.file);
         const data = await res.json();
-        const firstDate = data.days && data.days[0] ? data.days[0].date : "9999-12-31";
-        const lastDate = data.days && data.days.length ? data.days[data.days.length - 1].date : firstDate;
-        // Use actual start/end timestamps for accurate "running" detection
-        const firstStart = data.days && data.days[0] && data.days[0].startTime
-          ? new Date(data.days[0].startTime).getTime() : Infinity;
-        const lastEnd = data.days && data.days.length && data.days[data.days.length - 1].endTime
-          ? new Date(data.days[data.days.length - 1].endTime).getTime() : -Infinity;
-        const weight = data.weight || 0;
-        const hidden = data.hidden === true;
-        return { ...e, firstDate, lastDate, firstStart, lastEnd, weight, hidden };
-      } catch {
-        return { ...e, firstDate: "9999-12-31", lastDate: "9999-12-31", firstStart: Infinity, lastEnd: -Infinity, weight: 0, hidden: false };
+        const range = getEventRange(data);
+        return { ...e, ...range, status: getEventStatus(range), weight: data.weight || 0, hidden: data.hidden === true };
+      } catch (err) {
+        console.error("Failed to load event:", e.file, err);
+        return null;
       }
     })
   );
 
-  // Filter out hidden events, then sort by first date (earliest first)
-  const eventMeta = allEventMeta.filter((e) => !e.hidden);
-  eventMeta.sort((a, b) => a.firstDate.localeCompare(b.firstDate));
-
-  eventMeta.forEach((e) => {
-    const opt = document.createElement("option");
-    opt.value = e.file;
-    opt.textContent = e.label;
-    eventSelect.appendChild(opt);
-  });
-
-  const linkedId = new URLSearchParams(location.search).get("event");
-  const linkedIdx = eventMeta.findIndex((e) => getEventId(e.file) === linkedId);
-
-  // Pick default event using actual event timestamps (not user's local date)
-  const nowMs = Date.now();
-  let defaultIdx = 0;
-
-  // First, check if any event is currently running (now is between first startTime and last endTime)
-  // If multiple are running, pick the one with the highest weight
-  const running = eventMeta
-    .map((e, i) => ({ ...e, idx: i }))
-    .filter((e) => nowMs >= e.firstStart && nowMs <= e.lastEnd);
-  if (linkedIdx !== -1) {
-    defaultIdx = linkedIdx;
-  } else if (running.length > 0) {
-    running.sort((a, b) => b.weight - a.weight);
-    defaultIdx = running[0].idx;
-  } else {
-    // Otherwise pick the next upcoming event (starts in the future)
-    const upcomingIdx = eventMeta.findIndex((e) => nowMs < e.firstStart);
-    if (upcomingIdx !== -1) {
-      defaultIdx = upcomingIdx;
-    } else {
-      // All events are in the past — pick the most recent one (latest endTime)
-      defaultIdx = eventMeta.length - 1;
-    }
+  const eventMeta = allEventMeta.filter((e) => e && !e.hidden);
+  if (eventMeta.length === 0) {
+    showLoadError();
+    return;
   }
 
-  eventSelect.value = eventMeta[defaultIdx].file;
+  // Current and upcoming events first, soonest at the top, then past events
+  // with the most recent at the top
+  const past = eventMeta.filter((e) => e.status === "ended").sort((a, b) => b.end - a.end);
+  const currentAndUpcoming = eventMeta.filter((e) => e.status !== "ended").sort((a, b) => a.start - b.start);
+  [["Current and upcoming", currentAndUpcoming], ["Past", past]].forEach(([label, events]) => {
+    if (events.length === 0) return;
+    const group = document.createElement("optgroup");
+    group.label = label;
+    events.forEach((e) => {
+      const opt = document.createElement("option");
+      opt.value = e.file;
+      opt.textContent = e.label;
+      group.appendChild(opt);
+    });
+    eventSelect.appendChild(group);
+  });
+
+  // Open the event in the link, else the current event with the highest weight,
+  // else the next one, else the most recent one
+  const linkedId = new URLSearchParams(location.search).get("event");
+  const linkedEvent = eventMeta.find((e) => getEventId(e.file) === linkedId);
+  const [topCurrent] = currentAndUpcoming
+    .filter((e) => e.status === "current")
+    .sort((a, b) => b.weight - a.weight);
+  const defaultEvent = linkedEvent || topCurrent || currentAndUpcoming[0] || past[0];
+
+  eventSelect.value = defaultEvent.file;
 
   eventSelect.addEventListener("change", () => {
     history.replaceState(null, "", buildLink(eventSelect.value));
@@ -308,7 +343,7 @@ async function init() {
   document.getElementById("localTimeBtn").addEventListener("click", () => setUseLocalTime(true));
 
   // The day in a link only applies to the event in that link
-  await loadEvent(eventMeta[defaultIdx].file, linkedIdx !== -1);
+  await loadEvent(defaultEvent.file, Boolean(linkedEvent));
 }
 
 async function loadEvent(file, useLinkedDay = false) {
@@ -324,16 +359,9 @@ async function loadEvent(file, useLinkedDay = false) {
     const days = currentEventData.days;
     let dayIdx = 0;
     for (let i = 0; i < days.length; i++) {
-      const endTime = days[i].endTime
-        ? new Date(days[i].endTime).getTime()
-        : null;
-      const startTime = days[i].startTime
-        ? new Date(days[i].startTime).getTime()
-        : null;
-      if (startTime && now >= startTime) {
-        dayIdx = i;
-      }
-      if (endTime && now < endTime) {
+      const { start, end } = getDayRange(days[i], currentEventData.timezone);
+      if (now >= start) dayIdx = i;
+      if (now < end) {
         dayIdx = i;
         break;
       }
@@ -346,9 +374,13 @@ async function loadEvent(file, useLinkedDay = false) {
     renderDay(currentDayIndex);
   } catch (err) {
     console.error("Failed to load schedule:", err);
-    document.getElementById("gridWrapper").innerHTML =
-      '<p style="padding:24px;text-align:center;color:#f66;">Failed to load schedule data.</p>';
+    showLoadError();
   }
+}
+
+function showLoadError() {
+  document.getElementById("gridWrapper").innerHTML =
+    '<p style="padding:24px;text-align:center;color:#f66;">Failed to load schedule data.</p>';
 }
 
 function populateDaySelect(days) {
@@ -383,14 +415,53 @@ function renderDay(dayIndex, { keepScroll = false } = {}) {
     logoEl.innerHTML = "";
   }
 
+  renderStatus(currentEventData);
   document.getElementById("dayTitle").textContent = formatDate(day.date);
   document.getElementById("siteFooter").textContent =
     currentEventData.footerText || "";
 
   renderTimeSwitch(localTz);
+  document.getElementById("scheduleContainer").classList.toggle("no-schedule", !hasSchedule(day));
+  if (!hasSchedule(day)) {
+    renderNoSchedule(currentEventData);
+    return;
+  }
   renderGrid(day, tz, displayTz);
   renderTimezones(day, tz, displayTz);
   if (!keepScroll) scrollToNow();
+}
+
+const STATUS_LABELS = { upcoming: "Upcoming", current: "In progress", ended: "Ended" };
+
+function renderStatus(data) {
+  const status = getEventStatus(getEventRange(data));
+  const badge = document.getElementById("eventStatus");
+  badge.textContent = STATUS_LABELS[status];
+  badge.className = `event-status ${status}`;
+  document.getElementById("eventDates").textContent = formatDateRange(data.days);
+}
+
+function renderNoSchedule(data) {
+  clearInterval(playheadInterval);
+  hideTooltip();
+  document.getElementById("timezoneSection").innerHTML = "";
+
+  const wrapper = document.getElementById("gridWrapper");
+  wrapper.innerHTML = "";
+  const message = document.createElement("p");
+  message.textContent = getEventStatus(getEventRange(data)) === "ended"
+    ? "There is no stream schedule for this day."
+    : "The stream schedule for this day isn't out yet.";
+  wrapper.appendChild(message);
+
+  if (data.website) {
+    const link = document.createElement("a");
+    link.href = data.website;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `Visit the ${data.eventName} website`;
+    wrapper.appendChild(link);
+  }
 }
 
 // On screens too narrow for the full grid, bring the current time into view.

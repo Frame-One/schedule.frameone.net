@@ -117,42 +117,6 @@ body {
   min-width: 200px;
 }
 
-.time-switch {
-  display: flex;
-  width: fit-content;
-  margin: 0 auto 16px;
-  border: 2px solid #53a8b6;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-/* "display" above would otherwise win over the hidden attribute */
-.time-switch[hidden] {
-  display: none;
-}
-
-.time-switch button {
-  padding: 8px 12px;
-  font: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  border: none;
-  background: #0f3460;
-  color: #fff;
-  cursor: pointer;
-}
-
-.time-switch button[aria-pressed="true"] {
-  background: #53a8b6;
-  color: #000;
-  font-weight: 600;
-}
-
-.time-switch button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -4px;
-}
-
 .header-right select:focus {
   outline: none;
   border-color: #79d7f7;
@@ -706,12 +670,12 @@ img.event-game-icon {
   color: #5bc0eb;
 }
 
-.tz-row.user-tz-row {
+.tz-row.event-tz-row {
   background: rgba(83, 168, 182, 0.12);
   border-bottom: 2px solid #53a8b6;
 }
 
-.tz-row.user-tz-row .tz-label-name {
+.tz-row.event-tz-row .tz-label-name {
   color: #79d7f7;
 }
 

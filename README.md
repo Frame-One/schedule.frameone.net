@@ -4,11 +4,23 @@ A tournament schedule viewer for fighting game events. Displays multi-day, multi
 
 ## Adding a New Event
 
-1. Create a new folder for your event under `/data`. Create a JSON file with your event data. See the fields below for reference.
+1. Create a new folder for your event under `/data`, using only lowercase letters, numbers and hyphens (e.g. `genesis-x3`). In it, create a JSON file with the same name as the folder (e.g. `data/genesis-x3/genesis-x3.json`) with your event data. The name is used in links to your event. See the fields below for reference.
 
 2. Open a pull request with your changes. The `validate-json` workflow will check your JSON for syntax errors.
 
 3. Wait for your PR to be reviewed and merged. Once merged, your event will be available on the site.
+
+## Linking to an Event
+
+| Link | Opens |
+|------|-------|
+| `https://schedule.frameone.net/` | The current or next event |
+| `https://schedule.frameone.net/?event=genesis-x3` | That event, on its current day |
+| `https://schedule.frameone.net/?event=genesis-x3&day=2` | The second day of that event |
+
+The `event` value is the name of the event's folder. **Copy link** on the site gives you a link to the event and day you are viewing.
+
+When a link to an event is posted on Discord or social media, `functions/index.js` (a Cloudflare Pages Function) adds the event's name, dates and logo to the preview.
 
 ## JSON Structure
 

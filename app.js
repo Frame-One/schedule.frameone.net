@@ -24,6 +24,7 @@ const LABEL_WIDTH = "var(--label-width)";
 let currentEventData = null;
 let currentDayIndex = 0;
 let playheadInterval = null;
+let useLocalTime = loadTimePreference();
 
 // ── Formatting helpers ──────────────────────────────────────────────
 
@@ -88,17 +89,14 @@ function formatUtcOffset(isoString, timeZone) {
   }
 }
 
-function shortDayAbbrev(isoDate) {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  const days = ["SUN.", "MON.", "TUE.", "WED.", "THU.", "FRI.", "SAT."];
-  return days[dt.getDay()];
+function formatWeekday(isoString, timeZone) {
+  return new Date(isoString).toLocaleDateString("en-US", { weekday: "short", timeZone });
 }
 
 function tzDisplayName(iana) {
   // "America/Chicago" → "US Central", etc. – use lookup first, fall back to IANA
   const match = ADDITIONAL_TIMEZONES.find((tz) => tz.iana === iana);
-  return match ? match.name : iana;
+  return match ? match.name : iana.replace(/_/g, " ");
 }
 
 function getDateInTz(isoString, timeZone) {
@@ -140,18 +138,90 @@ function getGridRange(timeSlots) {
   return { start, end: start + timeSlots.length * SLOT_MS };
 }
 
-// Group slots into one column per hour of the event's timezone. This must not
+// Group slots into one column per hour of the given timezone. This must not
 // depend on the viewer's timezone, which may be offset by a half hour.
-function getTimeColumns(timeSlots, eventTz) {
-  const formatter = new Intl.DateTimeFormat("en-US", { minute: "numeric", timeZone: eventTz });
+function getTimeColumns(timeSlots, timeZone) {
+  const formatter = new Intl.DateTimeFormat("en-US", { minute: "numeric", timeZone });
   const minutes = timeSlots.map((iso) => parseInt(formatter.format(new Date(iso)), 10));
   const columns = [];
   for (let i = 0; i < timeSlots.length; i++) {
-    const span = minutes[i] === 0 && minutes[i + 1] === 30 ? 2 : 1;
+    const span = minutes[i] < 30 && minutes[i + 1] >= 30 ? 2 : 1;
     columns.push({ iso: timeSlots[i], span });
     i += span - 1;
   }
   return columns;
+}
+
+// ── Shareable links ─────────────────────────────────────────────────
+
+// An event's folder name is its id in links: ?event=genesis-x3&day=2
+function getEventId(file) {
+  return file.split("/")[1];
+}
+
+// Zero-based day from the link, or null when it is missing or out of range
+function getLinkedDay(days) {
+  const day = Number(new URLSearchParams(location.search).get("day"));
+  return Number.isInteger(day) && day >= 1 && day <= days.length ? day - 1 : null;
+}
+
+// Pass no dayIndex for a link that opens on the event's current day
+function buildLink(file, dayIndex) {
+  const url = new URL(location.href);
+  url.searchParams.set("event", getEventId(file));
+  if (dayIndex === undefined) {
+    url.searchParams.delete("day");
+  } else {
+    url.searchParams.set("day", dayIndex + 1);
+  }
+  return url.href;
+}
+
+async function copyLink() {
+  const link = buildLink(document.getElementById("eventSelect").value, currentDayIndex);
+  const button = document.getElementById("copyLink");
+  try {
+    await navigator.clipboard.writeText(link);
+    button.textContent = "Link copied";
+    setTimeout(() => { button.textContent = "Copy link"; }, 2000);
+  } catch {
+    // Clipboard access can be blocked, so let the viewer copy it by hand
+    window.prompt("Copy this link:", link);
+  }
+}
+
+// ── Event time / your time ──────────────────────────────────────────
+
+function loadTimePreference() {
+  try {
+    return localStorage.getItem("useLocalTime") === "true";
+  } catch {
+    return false; // storage can be blocked
+  }
+}
+
+function setUseLocalTime(value) {
+  useLocalTime = value;
+  try {
+    localStorage.setItem("useLocalTime", value);
+  } catch {
+    // Still applies until the page is closed
+  }
+  renderDay(currentDayIndex, { keepScroll: true });
+}
+
+// The viewer's timezone, or null when its clock matches the event's that day
+function getLocalTimezone(day, eventTz) {
+  const userTz = getUserTimezone();
+  if (!userTz || !day.startTime) return null;
+  const sameClock = formatUtcOffset(day.startTime, userTz) === formatUtcOffset(day.startTime, eventTz);
+  return sameClock ? null : userTz;
+}
+
+function renderTimeSwitch(localTz) {
+  document.getElementById("timeSwitch").hidden = !localTz;
+  document.getElementById("eventTimeBtn").setAttribute("aria-pressed", !useLocalTime);
+  document.getElementById("localTimeBtn").setAttribute("aria-pressed", useLocalTime);
 }
 
 // ── Init & loading ──────────────────────────────────────────────────
@@ -193,6 +263,9 @@ async function init() {
     eventSelect.appendChild(opt);
   });
 
+  const linkedId = new URLSearchParams(location.search).get("event");
+  const linkedIdx = eventMeta.findIndex((e) => getEventId(e.file) === linkedId);
+
   // Pick default event using actual event timestamps (not user's local date)
   const nowMs = Date.now();
   let defaultIdx = 0;
@@ -202,7 +275,9 @@ async function init() {
   const running = eventMeta
     .map((e, i) => ({ ...e, idx: i }))
     .filter((e) => nowMs >= e.firstStart && nowMs <= e.lastEnd);
-  if (running.length > 0) {
+  if (linkedIdx !== -1) {
+    defaultIdx = linkedIdx;
+  } else if (running.length > 0) {
     running.sort((a, b) => b.weight - a.weight);
     defaultIdx = running[0].idx;
   } else {
@@ -218,16 +293,24 @@ async function init() {
 
   eventSelect.value = eventMeta[defaultIdx].file;
 
-  eventSelect.addEventListener("change", () => loadEvent(eventSelect.value));
+  eventSelect.addEventListener("change", () => {
+    history.replaceState(null, "", buildLink(eventSelect.value));
+    loadEvent(eventSelect.value);
+  });
   daySelect.addEventListener("change", () => {
     currentDayIndex = parseInt(daySelect.value, 10);
+    history.replaceState(null, "", buildLink(eventSelect.value, currentDayIndex));
     renderDay(currentDayIndex);
   });
+  document.getElementById("copyLink").addEventListener("click", copyLink);
+  document.getElementById("eventTimeBtn").addEventListener("click", () => setUseLocalTime(false));
+  document.getElementById("localTimeBtn").addEventListener("click", () => setUseLocalTime(true));
 
-  await loadEvent(eventMeta[defaultIdx].file);
+  // The day in a link only applies to the event in that link
+  await loadEvent(eventMeta[defaultIdx].file, linkedIdx !== -1);
 }
 
-async function loadEvent(file) {
+async function loadEvent(file, useLinkedDay = false) {
   try {
     const res = await fetch(file);
     currentEventData = await res.json();
@@ -254,7 +337,8 @@ async function loadEvent(file) {
         break;
       }
     }
-    currentDayIndex = dayIdx;
+    const linkedDay = useLinkedDay ? getLinkedDay(days) : null;
+    currentDayIndex = linkedDay !== null ? linkedDay : dayIdx;
 
     const daySelect = document.getElementById("scheduleSelect");
     daySelect.value = currentDayIndex;
@@ -279,12 +363,17 @@ function populateDaySelect(days) {
 
 // ── Rendering ───────────────────────────────────────────────────────
 
-function renderDay(dayIndex) {
+function renderDay(dayIndex, { keepScroll = false } = {}) {
   const day = currentEventData.days[dayIndex];
   const tz = currentEventData.timezone;
+  const localTz = getLocalTimezone(day, tz);
+  const displayTz = useLocalTime && localTz ? localTz : tz;
 
   document.getElementById("eventTitle").textContent =
     currentEventData.eventName || "Tournament Schedule";
+  document.title = currentEventData.eventName
+    ? `${currentEventData.eventName} Schedule`
+    : "Tournament Schedule";
 
   const logoEl = document.getElementById("eventLogo");
   if (currentEventData.logo) {
@@ -297,9 +386,10 @@ function renderDay(dayIndex) {
   document.getElementById("siteFooter").textContent =
     currentEventData.footerText || "";
 
-  renderGrid(day, tz);
-  renderTimezones(day, tz);
-  scrollToNow();
+  renderTimeSwitch(localTz);
+  renderGrid(day, tz, displayTz);
+  renderTimezones(day, tz, displayTz);
+  if (!keepScroll) scrollToNow();
 }
 
 // On screens too narrow for the full grid, bring the current time into view.
@@ -315,7 +405,7 @@ function scrollToNow() {
   container.scrollLeft = playhead.offsetLeft - labelWidth - visibleWidth / 4;
 }
 
-function renderGrid(data, eventTz) {
+function renderGrid(data, eventTz, displayTz) {
   const wrapper = document.getElementById("gridWrapper");
   wrapper.innerHTML = "";
   hideTooltip();
@@ -326,9 +416,10 @@ function renderGrid(data, eventTz) {
   const gridCols = `${LABEL_WIDTH} repeat(${totalSlots}, minmax(0, 1fr))`;
 
   // Build the primary timezone label from the data
-  const dayAbbrev = shortDayAbbrev(data.date);
-  const tzName = tzDisplayName(eventTz);
-  const utcOffset = formatUtcOffset(timeSlots[0], eventTz);
+  const tzLabel = displayTz === eventTz
+    ? `${formatWeekday(timeSlots[0], eventTz).toUpperCase()}. (${tzDisplayName(eventTz)})`
+    : `Your Time (${tzDisplayName(displayTz)})`;
+  const utcOffset = formatUtcOffset(timeSlots[0], displayTz);
 
   // Time header row
   const headerRow = document.createElement("div");
@@ -339,16 +430,27 @@ function renderGrid(data, eventTz) {
   labelCell.className = "label-cell";
   labelCell.innerHTML = `
     <div>
-      <div class="tz-primary">${dayAbbrev} (${tzName})</div>
+      <div class="tz-primary">${tzLabel}</div>
       <div class="tz-secondary">${utcOffset}</div>
     </div>`;
   headerRow.appendChild(labelCell);
 
-  getTimeColumns(timeSlots, eventTz).forEach(({ iso, span }) => {
+  // In the viewer's timezone the grid can cover other dates than the event's day.
+  // Name the weekday in every column, as any of them can be scrolled out of view.
+  const showWeekdays = displayTz !== eventTz
+    && timeSlots.some((iso) => getDateInTz(iso, displayTz) !== data.date);
+
+  getTimeColumns(timeSlots, displayTz).forEach(({ iso, span }) => {
     const cell = document.createElement("div");
-    cell.className = "time-cell";
+    cell.className = span === 1 ? "time-cell half-width" : "time-cell";
     cell.style.gridColumn = `span ${span}`;
-    cell.textContent = formatTime(iso, eventTz);
+    cell.textContent = formatTime(iso, displayTz);
+    if (showWeekdays) {
+      const weekday = document.createElement("span");
+      weekday.className = "time-weekday";
+      weekday.textContent = formatWeekday(iso, displayTz);
+      cell.prepend(weekday);
+    }
     headerRow.appendChild(cell);
   });
   wrapper.appendChild(headerRow);
@@ -402,7 +504,7 @@ function renderGrid(data, eventTz) {
     track.style.position = "relative";
 
     stream.events.forEach((evt) => {
-      const block = createEventBlock(evt, timeSlots, eventTz);
+      const block = createEventBlock(evt, timeSlots, displayTz, data.date);
       if (block) track.appendChild(block);
     });
 
@@ -444,7 +546,7 @@ function breakableName(name) {
   return (name || "").replace(/([a-z])(?=[A-Z])|_/g, "$&<wbr>");
 }
 
-function createEventBlock(evt, timeSlots, eventTz) {
+function createEventBlock(evt, timeSlots, displayTz, eventDate) {
   const grid = getGridRange(timeSlots);
   // Clip events that run past either edge of the grid
   const start = Math.max(new Date(evt.start).getTime(), grid.start);
@@ -467,7 +569,9 @@ function createEventBlock(evt, timeSlots, eventTz) {
   block.style.background = evt.color || "#888";
 
   const isNarrow = end - start <= 2 * SLOT_MS;
-  const time = `${formatTime(evt.start, eventTz)} - ${formatTime(evt.end, eventTz)}`;
+  const isOtherDate = getDateInTz(evt.start, displayTz) !== eventDate;
+  const weekday = isOtherDate ? `${formatWeekday(evt.start, displayTz)} ` : "";
+  const time = `${weekday}${formatTime(evt.start, displayTz)} - ${formatTime(evt.end, displayTz)}`;
 
   const iconHtml = evt.icon
     ? `<img class="event-game-icon" src="${evt.icon}" alt="">`
@@ -545,7 +649,7 @@ function getUserTimezone() {
   }
 }
 
-function buildTzRow(tz, timeSlots, eventTz, eventDayName, gridCols, isUserRow) {
+function buildTzRow(tz, timeSlots, displayTz, eventDayName, gridCols, isUserRow) {
   const row = document.createElement("div");
   row.className = "tz-row" + (isUserRow ? " user-tz-row" : "");
   row.style.gridTemplateColumns = gridCols;
@@ -587,9 +691,10 @@ function buildTzRow(tz, timeSlots, eventTz, eventDayName, gridCols, isUserRow) {
     row.style.backgroundRepeat = "no-repeat";
   }
 
-  getTimeColumns(timeSlots, eventTz).forEach(({ iso, span }) => {
+  // Same columns as the main grid, so the times line up
+  getTimeColumns(timeSlots, displayTz).forEach(({ iso, span }) => {
     const cell = document.createElement("div");
-    cell.className = "tz-time-cell";
+    cell.className = span === 1 ? "tz-time-cell half-width" : "tz-time-cell";
     cell.style.gridColumn = `span ${span}`;
     if (getDateInTz(iso, tz.iana) > eventDayName) {
       cell.classList.add("next-day-cell");
@@ -601,7 +706,7 @@ function buildTzRow(tz, timeSlots, eventTz, eventDayName, gridCols, isUserRow) {
   return row;
 }
 
-function renderTimezones(data, eventTz) {
+function renderTimezones(data, eventTz, displayTz) {
   const section = document.getElementById("timezoneSection");
   section.innerHTML = "";
 
@@ -616,13 +721,13 @@ function renderTimezones(data, eventTz) {
   // Detect user's system timezone
   const userTzIana = getUserTimezone();
 
-  // Build the user's timezone entry (shown first, unless it matches the event tz)
-  let userTzEntry = null;
-  if (userTzIana && userTzIana !== eventTz) {
-    // Check if the user's tz matches a known name, otherwise use the IANA id
-    const knownMatch = ADDITIONAL_TIMEZONES.find((tz) => tz.iana === userTzIana);
-    const displayName = knownMatch ? knownMatch.name : userTzIana.replace(/_/g, " ");
-    userTzEntry = { name: "Your Time (" + displayName + ")", iana: userTzIana };
+  // The first row is the clock the main grid isn't showing: the viewer's own,
+  // or the event's once the viewer has switched the grid to their time
+  let firstEntry = null;
+  if (displayTz !== eventTz) {
+    firstEntry = { name: "Event Time (" + tzDisplayName(eventTz) + ")", iana: eventTz };
+  } else if (userTzIana && userTzIana !== eventTz) {
+    firstEntry = { name: "Your Time (" + tzDisplayName(userTzIana) + ")", iana: userTzIana };
   }
 
   // Filter the static list: skip the event tz, and skip the user tz (it's shown first)
@@ -630,7 +735,7 @@ function renderTimezones(data, eventTz) {
     (tz) => tz.iana !== eventTz && tz.iana !== userTzIana
   );
 
-  if (!userTzEntry && otherZones.length === 0) return;
+  if (!firstEntry && otherZones.length === 0) return;
 
   const title = document.createElement("div");
   title.className = "tz-divider-title";
@@ -640,14 +745,13 @@ function renderTimezones(data, eventTz) {
   const grid = document.createElement("div");
   grid.className = "tz-grid";
 
-  // User timezone row first
-  if (userTzEntry) {
-    grid.appendChild(buildTzRow(userTzEntry, timeSlots, eventTz, eventDayName, gridCols, true));
+  if (firstEntry) {
+    grid.appendChild(buildTzRow(firstEntry, timeSlots, displayTz, eventDayName, gridCols, true));
   }
 
   // Remaining timezones
   otherZones.forEach((tz) => {
-    grid.appendChild(buildTzRow(tz, timeSlots, eventTz, eventDayName, gridCols, false));
+    grid.appendChild(buildTzRow(tz, timeSlots, displayTz, eventDayName, gridCols, false));
   });
 
   section.appendChild(grid);

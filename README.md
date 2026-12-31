@@ -144,3 +144,4 @@ Logos should be PNGs with a transparent background, cropped to the edges of the 
 - The grid is drawn in half-hour steps, but events can start and end at any minute (e.g. `T13:15:00`)
 - `endTime` can extend past midnight into the next day (e.g. `2025-01-25T00:00:00-06:00` for a Friday schedule ending at midnight)
 - Stream logos go in the `img` folder and should be around 64x64 pixels
+- While an event is running, the site shows what each stream has live and next, based on these times. If an event runs late, update its times to keep this accurate

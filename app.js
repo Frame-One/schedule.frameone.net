@@ -16,6 +16,11 @@ const ADDITIONAL_TIMEZONES = [
   { name: "New Zealand", iana: "Pacific/Auckland" },
 ];
 
+const SLOT_MS = 30 * 60 * 1000;
+
+// Width of the sticky label column. Set in style.css so it can shrink on phones.
+const LABEL_WIDTH = "var(--label-width)";
+
 let currentEventData = null;
 let currentDayIndex = 0;
 let playheadInterval = null;
@@ -119,7 +124,7 @@ function generateTimeSlots(startTime, endTime) {
     const local = new Date(current + offsetMs);
     const iso = local.toISOString().replace("Z", ""); // local time as ISO without Z
     slots.push(iso.slice(0, 19) + offsetStr);
-    current += 1800000; // 30 minutes
+    current += SLOT_MS;
   }
   return slots;
 }
@@ -127,6 +132,26 @@ function generateTimeSlots(startTime, endTime) {
 function getDayTimeSlots(day) {
   if (day.timeSlots) return day.timeSlots;
   return generateTimeSlots(day.startTime, day.endTime);
+}
+
+// Start and end of the grid in epoch ms. The last slot is a full 30 minutes wide.
+function getGridRange(timeSlots) {
+  const start = new Date(timeSlots[0]).getTime();
+  return { start, end: start + timeSlots.length * SLOT_MS };
+}
+
+// Group slots into one column per hour of the event's timezone. This must not
+// depend on the viewer's timezone, which may be offset by a half hour.
+function getTimeColumns(timeSlots, eventTz) {
+  const formatter = new Intl.DateTimeFormat("en-US", { minute: "numeric", timeZone: eventTz });
+  const minutes = timeSlots.map((iso) => parseInt(formatter.format(new Date(iso)), 10));
+  const columns = [];
+  for (let i = 0; i < timeSlots.length; i++) {
+    const span = minutes[i] === 0 && minutes[i + 1] === 30 ? 2 : 1;
+    columns.push({ iso: timeSlots[i], span });
+    i += span - 1;
+  }
+  return columns;
 }
 
 // ── Init & loading ──────────────────────────────────────────────────
@@ -274,17 +299,31 @@ function renderDay(dayIndex) {
 
   renderGrid(day, tz);
   renderTimezones(day, tz);
+  scrollToNow();
+}
+
+// On screens too narrow for the full grid, bring the current time into view.
+function scrollToNow() {
+  const container = document.getElementById("scheduleContainer");
+  const playhead = container.querySelector(".playhead");
+  if (!playhead) {
+    container.scrollLeft = 0;
+    return;
+  }
+  const labelWidth = container.querySelector(".label-cell").offsetWidth;
+  const visibleWidth = container.clientWidth - labelWidth;
+  container.scrollLeft = playhead.offsetLeft - labelWidth - visibleWidth / 4;
 }
 
 function renderGrid(data, eventTz) {
   const wrapper = document.getElementById("gridWrapper");
   wrapper.innerHTML = "";
+  hideTooltip();
 
   const timeSlots = getDayTimeSlots(data);
   const { streams } = data;
   const totalSlots = timeSlots.length;
-  const labelWidth = "180px";
-  const gridCols = `${labelWidth} repeat(${totalSlots}, 1fr)`;
+  const gridCols = `${LABEL_WIDTH} repeat(${totalSlots}, minmax(0, 1fr))`;
 
   // Build the primary timezone label from the data
   const dayAbbrev = shortDayAbbrev(data.date);
@@ -305,32 +344,20 @@ function renderGrid(data, eventTz) {
     </div>`;
   headerRow.appendChild(labelCell);
 
-  for (let i = 0; i < timeSlots.length; i++) {
-    const iso = timeSlots[i];
-    const mins = new Date(iso).getMinutes();
+  getTimeColumns(timeSlots, eventTz).forEach(({ iso, span }) => {
     const cell = document.createElement("div");
     cell.className = "time-cell";
-    if (mins === 0) {
-      // On-the-hour: span 2 columns if a half-hour slot follows, otherwise 1
-      const hasHalfHour = i + 1 < timeSlots.length && new Date(timeSlots[i + 1]).getMinutes() === 30;
-      if (hasHalfHour) {
-        cell.style.gridColumn = "span 2";
-        i++; // skip the half-hour slot
-      }
-      cell.textContent = formatTime(iso, eventTz);
-    } else {
-      // Standalone half-hour slot (no preceding hour absorbed it)
-      cell.textContent = formatTime(iso, eventTz);
-    }
+    cell.style.gridColumn = `span ${span}`;
+    cell.textContent = formatTime(iso, eventTz);
     headerRow.appendChild(cell);
-  }
+  });
   wrapper.appendChild(headerRow);
 
   // Stream rows
   streams.forEach((stream) => {
     const row = document.createElement("div");
     row.className = "stream-row";
-    row.style.gridTemplateColumns = `${labelWidth} 1fr`;
+    row.style.gridTemplateColumns = `${LABEL_WIDTH} minmax(0, 1fr)`;
 
     const platform = (stream.platform || "").replace(/\/+$/, "");
     const streamUrl = platform && stream.name
@@ -357,7 +384,7 @@ function renderGrid(data, eventTz) {
           ${streamIconHtml}
           <div class="stream-info">
             <span class="stream-platform">${platform}/</span>
-            <span class="stream-name">${stream.name}</span>
+            <span class="stream-name">${breakableName(stream.name)}</span>
           </div>
         </a>`;
     } else {
@@ -365,7 +392,7 @@ function renderGrid(data, eventTz) {
         ${streamIconHtml}
         <div class="stream-info">
           <span class="stream-platform">${platform || ""}</span>
-          <span class="stream-name">${stream.name}</span>
+          <span class="stream-name">${breakableName(stream.name)}</span>
         </div>`;
     }
     row.appendChild(label);
@@ -384,71 +411,54 @@ function renderGrid(data, eventTz) {
   });
 
   // Playhead — vertical line showing the current time
-  updatePlayhead(wrapper, timeSlots, labelWidth);
+  updatePlayhead(wrapper, timeSlots);
   if (playheadInterval) clearInterval(playheadInterval);
   playheadInterval = setInterval(() => {
-    updatePlayhead(wrapper, timeSlots, labelWidth);
+    updatePlayhead(wrapper, timeSlots);
   }, 60000);
 }
 
-function updatePlayhead(wrapper, timeSlots, labelWidth) {
+function updatePlayhead(wrapper, timeSlots) {
   // Remove any existing playhead
   const existing = wrapper.querySelector(".playhead");
   if (existing) existing.remove();
 
   if (!timeSlots.length) return;
 
-  const now = Date.now();
-  const slotTimes = timeSlots.map((iso) => new Date(iso).getTime());
-  const firstSlot = slotTimes[0];
-  const lastSlot = slotTimes[slotTimes.length - 1];
-
   // Only show if "now" is within the grid's time range
-  if (now < firstSlot || now > lastSlot) return;
-
-  // Interpolate position between slots
-  let interpIdx = 0;
-  for (let i = 0; i < slotTimes.length - 1; i++) {
-    if (now >= slotTimes[i] && now <= slotTimes[i + 1]) {
-      const frac = (now - slotTimes[i]) / (slotTimes[i + 1] - slotTimes[i]);
-      interpIdx = i + frac;
-      break;
-    }
-  }
-
-  const totalSlots = timeSlots.length;
-  const pct = (interpIdx / totalSlots) * 100;
+  const now = Date.now();
+  const { start, end } = getGridRange(timeSlots);
+  if (now < start || now > end) return;
 
   const playhead = document.createElement("div");
   playhead.className = "playhead";
-  // Position within the time-slots area (after the 180px label column)
-  playhead.style.left = `calc(180px + (100% - 180px) * ${pct / 100})`;
+  // Position within the time-slots area (after the label column)
+  const frac = (now - start) / (end - start);
+  playhead.style.left = `calc(${LABEL_WIDTH} + (100% - ${LABEL_WIDTH}) * ${frac})`;
 
   wrapper.appendChild(playhead);
 }
 
+// "TampaNeverSleeps" → allow line breaks between the words, for narrow screens
+function breakableName(name) {
+  return (name || "").replace(/([a-z])(?=[A-Z])|_/g, "$&<wbr>");
+}
+
 function createEventBlock(evt, timeSlots, eventTz) {
-  const startIdx = timeSlots.indexOf(evt.start);
-  if (startIdx === -1) return null;
+  const grid = getGridRange(timeSlots);
+  // Clip events that run past either edge of the grid
+  const start = Math.max(new Date(evt.start).getTime(), grid.start);
+  const end = Math.min(new Date(evt.end).getTime(), grid.end);
 
-  const totalSlots = timeSlots.length;
-  let endIdx = timeSlots.indexOf(evt.end);
-
-  // If end time is beyond the last slot, extend to fill the grid
-  if (endIdx === -1) {
-    const endTime = new Date(evt.end).getTime();
-    const lastSlotTime = new Date(timeSlots[totalSlots - 1]).getTime();
-    if (endTime > lastSlotTime) {
-      endIdx = totalSlots;
-    } else {
-      return null;
-    }
+  // Also catches unparseable times, which compare as NaN
+  if (!(end > start)) {
+    console.warn("Event not shown, check its start and end times:", evt);
+    return null;
   }
 
-  if (endIdx <= startIdx) return null;
-
-  const leftPct = (startIdx / totalSlots) * 100;
-  const widthPct = ((endIdx - startIdx) / totalSlots) * 100;
+  const gridLength = grid.end - grid.start;
+  const leftPct = ((start - grid.start) / gridLength) * 100;
+  const widthPct = ((end - start) / gridLength) * 100;
 
   const block = document.createElement("div");
   block.className = "event-block";
@@ -456,28 +466,74 @@ function createEventBlock(evt, timeSlots, eventTz) {
   block.style.width = `${widthPct}%`;
   block.style.background = evt.color || "#888";
 
-  const isNarrow = endIdx - startIdx <= 2;
-  const startFmt = formatTime(evt.start, eventTz);
-  const endFmt = formatTime(evt.end, eventTz);
+  const isNarrow = end - start <= 2 * SLOT_MS;
+  const time = `${formatTime(evt.start, eventTz)} - ${formatTime(evt.end, eventTz)}`;
 
   const iconHtml = evt.icon
     ? `<img class="event-game-icon" src="${evt.icon}" alt="">`
     : (!isNarrow ? '<div class="event-game-icon">GAME</div>' : "");
 
   block.innerHTML = `
-    ${iconHtml}
-    <div class="event-text">
-      <div class="event-title-text">${evt.game}</div>
-      <div class="event-phase">${evt.phase || ""}</div>
-    </div>
-    <div class="tooltip">
-      <div class="tooltip-game">${evt.game}</div>
-      <div class="tooltip-phase">${evt.phase || ""}</div>
-      <div class="tooltip-time">${startFmt} - ${endFmt}</div>
+    <div class="event-content">
+      ${iconHtml}
+      <div class="event-text">
+        <div class="event-title-text">${evt.game}</div>
+        <div class="event-phase">${evt.phase || ""}</div>
+      </div>
     </div>`;
+
+  // Focusable so the details can be reached by keyboard and by tapping
+  block.tabIndex = 0;
+  block.setAttribute("role", "group");
+  block.setAttribute("aria-label", [evt.game, evt.phase, time].filter(Boolean).join(", "));
+
+  const show = () => showTooltip(block, evt, time);
+  block.addEventListener("mouseenter", show);
+  block.addEventListener("mouseleave", hideTooltip);
+  block.addEventListener("focus", show);
+  block.addEventListener("blur", hideTooltip);
+  block.addEventListener("click", show);
 
   return block;
 }
+
+// ── Tooltip ─────────────────────────────────────────────────────────
+
+// One tooltip lives outside the grid so that neither the event blocks nor the
+// scrolling container can clip it.
+function showTooltip(block, evt, time) {
+  const tooltip = document.getElementById("tooltip");
+  tooltip.querySelector(".tooltip-game").textContent = evt.game;
+  tooltip.querySelector(".tooltip-phase").textContent = evt.phase || "";
+  tooltip.querySelector(".tooltip-time").textContent = time;
+  tooltip.hidden = false;
+
+  const margin = 8;
+  const gap = 6;
+  const rect = block.getBoundingClientRect();
+  const labelRight = block.parentElement.previousElementSibling.getBoundingClientRect().right;
+
+  // Center on the part of the block that is on screen
+  const visibleLeft = Math.max(rect.left, labelRight);
+  const visibleRight = Math.min(rect.right, document.documentElement.clientWidth);
+  const maxLeft = document.documentElement.clientWidth - tooltip.offsetWidth - margin;
+  const left = (visibleLeft + visibleRight - tooltip.offsetWidth) / 2;
+  tooltip.style.left = `${Math.max(margin, Math.min(left, maxLeft))}px`;
+
+  // Above the block, or below it when there is no room
+  const above = rect.top - tooltip.offsetHeight - gap;
+  tooltip.style.top = `${above >= margin ? above : rect.bottom + gap}px`;
+}
+
+function hideTooltip() {
+  document.getElementById("tooltip").hidden = true;
+}
+
+// Capture catches scrolling of the grid container as well as the page
+document.addEventListener("scroll", hideTooltip, { capture: true, passive: true });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") hideTooltip();
+});
 
 // ── Timezone section (computed from ISO data) ───────────────────────
 
@@ -489,7 +545,7 @@ function getUserTimezone() {
   }
 }
 
-function buildTzRow(tz, timeSlots, eventDayName, gridCols, isUserRow) {
+function buildTzRow(tz, timeSlots, eventTz, eventDayName, gridCols, isUserRow) {
   const row = document.createElement("div");
   row.className = "tz-row" + (isUserRow ? " user-tz-row" : "");
   row.style.gridTemplateColumns = gridCols;
@@ -520,38 +576,27 @@ function buildTzRow(tz, timeSlots, eventDayName, gridCols, isUserRow) {
     const pctStart = ((transitionSlot - 0.5) / totalSlots) * 100;
     const pctEnd = ((transitionSlot + 0.5) / totalSlots) * 100;
     row.style.backgroundImage = `linear-gradient(to right, transparent ${pctStart}%, rgba(91, 192, 235, 0.08) ${pctEnd}%)`;
-    row.style.backgroundPosition = "180px 0";
-    row.style.backgroundSize = "calc(100% - 180px) 100%";
+    row.style.backgroundPosition = `${LABEL_WIDTH} 0`;
+    row.style.backgroundSize = `calc(100% - ${LABEL_WIDTH}) 100%`;
     row.style.backgroundRepeat = "no-repeat";
   } else if (firstNextDayIdx === 0) {
     // All slots are next day
     row.style.backgroundImage = `linear-gradient(to right, rgba(91, 192, 235, 0.08), rgba(91, 192, 235, 0.08))`;
-    row.style.backgroundPosition = "180px 0";
-    row.style.backgroundSize = "calc(100% - 180px) 100%";
+    row.style.backgroundPosition = `${LABEL_WIDTH} 0`;
+    row.style.backgroundSize = `calc(100% - ${LABEL_WIDTH}) 100%`;
     row.style.backgroundRepeat = "no-repeat";
   }
 
-  for (let i = 0; i < timeSlots.length; i++) {
-    const iso = timeSlots[i];
-    const mins = new Date(iso).getMinutes();
+  getTimeColumns(timeSlots, eventTz).forEach(({ iso, span }) => {
     const cell = document.createElement("div");
     cell.className = "tz-time-cell";
-    const cellDay = getDateInTz(iso, tz.iana);
-    if (cellDay > eventDayName) {
+    cell.style.gridColumn = `span ${span}`;
+    if (getDateInTz(iso, tz.iana) > eventDayName) {
       cell.classList.add("next-day-cell");
     }
-    if (mins === 0) {
-      const hasHalfHour = i + 1 < timeSlots.length && new Date(timeSlots[i + 1]).getMinutes() === 30;
-      if (hasHalfHour) {
-        cell.style.gridColumn = "span 2";
-        i++;
-      }
-      cell.textContent = formatTime(iso, tz.iana);
-    } else {
-      cell.textContent = formatTime(iso, tz.iana);
-    }
+    cell.textContent = formatTime(iso, tz.iana);
     row.appendChild(cell);
-  }
+  });
 
   return row;
 }
@@ -564,8 +609,7 @@ function renderTimezones(data, eventTz) {
   if (!timeSlots || timeSlots.length === 0) return;
 
   const totalSlots = timeSlots.length;
-  const labelWidth = "180px";
-  const gridCols = `${labelWidth} repeat(${totalSlots}, 1fr)`;
+  const gridCols = `${LABEL_WIDTH} repeat(${totalSlots}, minmax(0, 1fr))`;
 
   const eventDayName = getDateInTz(timeSlots[0], eventTz);
 
@@ -590,7 +634,7 @@ function renderTimezones(data, eventTz) {
 
   const title = document.createElement("div");
   title.className = "tz-divider-title";
-  title.textContent = "Additional Time Zones (Blue text means next day)";
+  title.innerHTML = "<span>Additional Time Zones (Blue text means next day)</span>";
   section.appendChild(title);
 
   const grid = document.createElement("div");
@@ -598,12 +642,12 @@ function renderTimezones(data, eventTz) {
 
   // User timezone row first
   if (userTzEntry) {
-    grid.appendChild(buildTzRow(userTzEntry, timeSlots, eventDayName, gridCols, true));
+    grid.appendChild(buildTzRow(userTzEntry, timeSlots, eventTz, eventDayName, gridCols, true));
   }
 
   // Remaining timezones
   otherZones.forEach((tz) => {
-    grid.appendChild(buildTzRow(tz, timeSlots, eventDayName, gridCols, false));
+    grid.appendChild(buildTzRow(tz, timeSlots, eventTz, eventDayName, gridCols, false));
   });
 
   section.appendChild(grid);

@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tournament Schedule</title>
+  <!-- functions/index.js fills these in for links to a specific event -->
+  <meta name="description" content="Stream schedules for fighting game tournaments, shown in your time zone.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Frame One Schedule">
+  <meta property="og:title" content="Tournament Schedule">
+  <meta property="og:description" content="Stream schedules for fighting game tournaments, shown in your time zone.">
+  <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,6 +31,13 @@
   </header>
 
   <div class="day-title" id="dayTitle"></div>
+  <div class="view-controls">
+    <div class="time-switch" id="timeSwitch" role="group" aria-label="Time zone of the schedule" hidden>
+      <button type="button" id="eventTimeBtn">Event time</button>
+      <button type="button" id="localTimeBtn">Your time</button>
+    </div>
+    <button type="button" class="copy-link" id="copyLink" aria-live="polite">Copy link</button>
+  </div>
   <div class="schedule-container" id="scheduleContainer">
     <div class="grid-wrapper" id="gridWrapper"></div>
     <div class="timezone-section" id="timezoneSection"></div>

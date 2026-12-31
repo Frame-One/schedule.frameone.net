@@ -84,6 +84,58 @@ body {
   min-width: 200px;
 }
 
+.view-controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px 16px;
+}
+
+.time-switch {
+  display: flex;
+  border: 2px solid #53a8b6;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* "display" above would otherwise win over the hidden attribute */
+.time-switch[hidden] {
+  display: none;
+}
+
+.time-switch button,
+.copy-link {
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  border: none;
+  background: #0f3460;
+  color: #fff;
+  cursor: pointer;
+}
+
+.time-switch button[aria-pressed="true"] {
+  background: #53a8b6;
+  color: #000;
+  font-weight: 600;
+}
+
+.time-switch button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.copy-link {
+  min-width: 100px; /* keeps its size when the text changes */
+  border: 2px solid #53a8b6;
+  border-radius: 6px;
+}
+
+.copy-link:focus-visible {
+  outline: 2px solid #fff;
+}
+
 .header-right select:focus {
   outline: none;
   border-color: #79d7f7;
@@ -181,6 +233,14 @@ body {
   padding: 6px 4px;
   border-right: 1px solid rgba(255,255,255,0.15);
   font-size: 13px;
+  flex-direction: column;
+}
+
+.time-weekday {
+  font-size: 10px;
+  line-height: 1;
+  color: #79d7f7;
+  text-transform: uppercase;
 }
 
 /* Stream rows */
@@ -495,6 +555,14 @@ img.event-game-icon {
   border-right: 1px solid rgba(255,255,255,0.1);
   font-size: 12px;
   font-weight: 600;
+}
+
+/* Half-hour column at either end of the grid, too narrow for "11:30pm" otherwise */
+.time-header-row .time-cell.half-width,
+.tz-time-cell.half-width {
+  padding-left: 0;
+  padding-right: 0;
+  font-size: 10px;
 }
 
 /* Footer */

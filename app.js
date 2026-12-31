@@ -220,6 +220,10 @@ async function loadGameIcons() {
   }
 }
 
+function getGameIcon(evt) {
+  return evt.icon || gameIcons.get(normalizeGameName(evt.game));
+}
+
 // ── Shareable links ─────────────────────────────────────────────────
 
 // An event's folder name is its id in links: ?event=genesis-x3&day=2
@@ -444,6 +448,7 @@ function renderDay(dayIndex, { keepScroll = false } = {}) {
     currentEventData.footerText || "";
 
   renderTimeSwitch(localTz);
+  renderLiveStrip(day, displayTz);
   document.getElementById("scheduleContainer").classList.toggle("no-schedule", !hasSchedule(day));
   if (!hasSchedule(day)) {
     renderNoSchedule(currentEventData);
@@ -498,6 +503,15 @@ function scrollToNow() {
   const labelWidth = container.querySelector(".label-cell").offsetWidth;
   const visibleWidth = container.clientWidth - labelWidth;
   container.scrollLeft = playhead.offsetLeft - labelWidth - visibleWidth / 4;
+}
+
+function getPlatform(stream) {
+  return (stream.platform || "").replace(/\/+$/, "");
+}
+
+function getStreamUrl(stream) {
+  const platform = getPlatform(stream);
+  return platform && stream.name ? `https://${platform}/${stream.name}` : null;
 }
 
 function renderGrid(data, eventTz, displayTz) {
@@ -556,10 +570,8 @@ function renderGrid(data, eventTz, displayTz) {
     row.className = "stream-row";
     row.style.gridTemplateColumns = `${LABEL_WIDTH} minmax(0, 1fr)`;
 
-    const platform = (stream.platform || "").replace(/\/+$/, "");
-    const streamUrl = platform && stream.name
-      ? `https://${platform}/${stream.name}`
-      : null;
+    const platform = getPlatform(stream);
+    const streamUrl = getStreamUrl(stream);
 
     const label = document.createElement("div");
     label.className = "stream-label";
@@ -580,7 +592,7 @@ function renderGrid(data, eventTz, displayTz) {
         <a class="stream-link" href="${streamUrl}" target="_blank" rel="noopener noreferrer">
           ${streamIconHtml}
           <div class="stream-info">
-            <span class="stream-platform">${platform}/</span>
+            <span class="stream-platform external">${platform}/</span>
             <span class="stream-name">${breakableName(stream.name)}</span>
           </div>
         </a>`;
@@ -612,6 +624,7 @@ function renderGrid(data, eventTz, displayTz) {
   if (playheadInterval) clearInterval(playheadInterval);
   playheadInterval = setInterval(() => {
     updatePlayhead(wrapper, timeSlots);
+    renderLiveStrip(data, displayTz);
   }, 60000);
 }
 
@@ -668,7 +681,7 @@ function createEventBlock(evt, timeSlots, displayTz, eventDate) {
   const weekday = isOtherDate ? `${formatWeekday(evt.start, displayTz)} ` : "";
   const time = `${weekday}${formatTime(evt.start, displayTz)} - ${formatTime(evt.end, displayTz)}`;
 
-  const icon = evt.icon || gameIcons.get(normalizeGameName(evt.game));
+  const icon = getGameIcon(evt);
   const iconHtml = icon
     ? `<img class="event-game-icon" src="${icon}" alt="">`
     : (!isNarrow ? '<div class="event-game-icon">GAME</div>' : "");
@@ -695,6 +708,95 @@ function createEventBlock(evt, timeSlots, displayTz, eventDate) {
   block.addEventListener("click", show);
 
   return block;
+}
+
+// ── Live strip ──────────────────────────────────────────────────────
+
+// What each stream is showing now and next, while the day is running. "Live"
+// comes from the schedule, not from the streaming platform.
+function getLiveStreams(day) {
+  const now = Date.now();
+  if (!hasSchedule(day) || now < new Date(day.startTime) || now >= new Date(day.endTime)) return [];
+
+  const streams = day.streams.map((stream) => {
+    const events = [...stream.events].sort((a, b) => new Date(a.start) - new Date(b.start));
+    return {
+      stream,
+      live: events.find((e) => now >= new Date(e.start) && now < new Date(e.end)),
+      next: events.find((e) => now < new Date(e.start)),
+    };
+  });
+  // Live streams first, and leave out streams that are done for the day
+  return [...streams.filter((s) => s.live), ...streams.filter((s) => !s.live && s.next)];
+}
+
+function renderLiveStrip(day, displayTz) {
+  const strip = document.getElementById("liveStrip");
+  const streams = getLiveStreams(day);
+
+  // This runs every minute. Only rebuild the cards when something changed, so
+  // viewers don't lose their place while swiping or using the keyboard.
+  const key = JSON.stringify([displayTz, streams]);
+  if (strip.dataset.key !== key) {
+    strip.dataset.key = key;
+    strip.replaceChildren(...streams.map((s) => createLiveCard(s, displayTz)));
+    strip.scrollLeft = 0;
+    strip.hidden = streams.length === 0;
+  }
+
+  strip.querySelectorAll(".live-progress").forEach((bar, i) => {
+    const { live } = streams[i]; // live streams come first
+    const start = new Date(live.start);
+    const percent = ((Date.now() - start) / (new Date(live.end) - start)) * 100;
+    bar.firstElementChild.style.width = `${percent}%`;
+  });
+}
+
+function createLiveCard({ stream, live, next }, displayTz) {
+  const evt = live || next;
+  const url = getStreamUrl(stream);
+  const card = document.createElement(url ? "a" : "div");
+  card.className = live ? "live-card is-live" : "live-card";
+  if (url) {
+    card.href = url;
+    card.target = "_blank";
+    card.rel = "noopener noreferrer";
+  }
+
+  const add = (parent, className, text = "") => {
+    const child = document.createElement("div");
+    child.className = className;
+    child.textContent = text;
+    parent.appendChild(child);
+    return child;
+  };
+
+  const head = add(card, "live-head");
+  add(head, "live-badge", live ? "Live" : "Up next");
+  add(head, "live-stream", stream.name);
+  if (url) add(head, "live-watch external", live ? "Watch" : "Channel");
+
+  const game = add(card, "live-game");
+  const icon = getGameIcon(evt);
+  if (icon) {
+    const img = document.createElement("img");
+    img.src = icon;
+    img.alt = "";
+    game.appendChild(img);
+  }
+  const text = add(game, "live-text");
+  add(text, "live-title", evt.game);
+  add(text, "live-phase", evt.phase);
+
+  if (!live) {
+    add(card, "live-next", `Starts ${formatTime(next.start, displayTz)}`);
+    return card;
+  }
+  add(add(card, "live-progress"), "live-progress-fill");
+  add(card, "live-next", next
+    ? `Next ${formatTime(next.start, displayTz)}: ${[next.game, next.phase].filter(Boolean).join(", ")}`
+    : `Last event, ends ${formatTime(live.end, displayTz)}`);
+  return card;
 }
 
 // ── Tooltip ─────────────────────────────────────────────────────────

@@ -174,6 +174,141 @@ body {
   border-color: #79d7f7;
 }
 
+/* Live now and up next */
+.live-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 8px;
+  margin: 0 24px 16px;
+}
+
+.live-strip[hidden] {
+  display: none;
+}
+
+.live-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  color: #fff;
+  text-decoration: none;
+  background: #222;
+  border: 1px solid #555;
+  border-radius: 6px;
+}
+
+.live-card.is-live {
+  background: #16213e;
+  border-color: #53a8b6;
+}
+
+a.live-card:hover {
+  border-color: #fff;
+}
+
+a.live-card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.live-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.live-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #555;
+}
+
+.is-live .live-badge {
+  background: #c93a2b;
+}
+
+.live-stream {
+  flex: 1;
+  font-weight: 600;
+}
+
+.live-watch {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  color: #000;
+  background: #53a8b6;
+}
+
+a.live-card:hover .live-watch {
+  background: #79d7f7;
+}
+
+.live-game {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+}
+
+/* A mid-tone background, as some logos are black and others are white */
+.live-game img {
+  flex-shrink: 0;
+  width: 60px;
+  height: 38px;
+  padding: 3px;
+  object-fit: contain;
+  background: #7a8296;
+  border-radius: 4px;
+}
+
+.live-text {
+  min-width: 0;
+}
+
+.live-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.live-phase {
+  font-size: 13px;
+  color: #d5dbe8;
+}
+
+.live-stream,
+.live-title,
+.live-phase,
+.live-next {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-progress {
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #0f3460;
+}
+
+.live-progress-fill {
+  height: 100%;
+  background: #e74c3c;
+}
+
+.live-next {
+  font-size: 12px;
+  color: #b0b7c6;
+}
+
 /* Schedule Container */
 .schedule-container {
   margin: 0 24px; /* not padding, which would show the grid left of the label column */
@@ -372,8 +507,18 @@ img.stream-icon {
   cursor: pointer;
 }
 
-.stream-link:hover {
-  opacity: 0.8;
+.stream-link:hover .stream-name {
+  text-decoration: underline;
+}
+
+.stream-link .stream-platform {
+  opacity: 1;
+  color: #79d7f7;
+}
+
+/* Marks links that open a stream. FE0E stops phones showing the arrow as an emoji. */
+.external::after {
+  content: " \2197\FE0E";
 }
 
 /* Event blocks area */
@@ -684,6 +829,21 @@ img.event-game-icon {
   .day-title {
     font-size: 22px;
     padding: 16px 12px 12px;
+  }
+
+  /* One row to swipe through */
+  .live-strip {
+    display: flex;
+    margin: 0 0 16px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 12px;
+  }
+
+  .live-card {
+    flex: 0 0 270px;
+    scroll-snap-align: start;
   }
 
   .schedule-container {

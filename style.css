@@ -484,6 +484,13 @@ img.event-game-icon {
   }
 }
 
+/* Long events have room for wide logos, which are tiny at the normal width */
+@container (min-width: 260px) {
+  img.event-game-icon {
+    max-width: 96px;
+  }
+}
+
 @container (max-width: 110px) {
   .event-game-icon {
     display: none;

@@ -25,6 +25,7 @@ const LABEL_WIDTH = "var(--label-width)";
 
 let currentEventData = null;
 let currentDayIndex = 0;
+let gameIcons = new Map(); // normalized game name → icon path, from games.json
 let playheadInterval = null;
 let useLocalTime = loadTimePreference();
 
@@ -200,6 +201,25 @@ function formatDateRange(days) {
   return formatter.formatRange(new Date(days[0].date), new Date(days[days.length - 1].date));
 }
 
+// ── Game logos ──────────────────────────────────────────────────────
+
+// Ignore case, accents, spaces and punctuation, so "Marvel Tōkon" matches
+// "marvel tokon". validate_events.py does the same.
+function normalizeGameName(name) {
+  return name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+async function loadGameIcons() {
+  try {
+    const games = await (await fetch("games.json")).json();
+    games.forEach(({ name, aliases = [], icon }) => {
+      [name, ...aliases].forEach((n) => gameIcons.set(normalizeGameName(n), icon));
+    });
+  } catch (err) {
+    console.error("Failed to load game logos:", err); // the schedule works without them
+  }
+}
+
 // ── Shareable links ─────────────────────────────────────────────────
 
 // An event's folder name is its id in links: ?event=genesis-x3&day=2
@@ -281,6 +301,7 @@ async function init() {
 
   // Fetch all event JSONs to sort them and pick the default. Events that fail to
   // load are left out rather than breaking the rest of the site.
+  const iconsLoaded = loadGameIcons();
   const allEventMeta = await Promise.all(
     EVENTS.map(async (e) => {
       try {
@@ -294,6 +315,8 @@ async function init() {
       }
     })
   );
+
+  await iconsLoaded;
 
   const eventMeta = allEventMeta.filter((e) => e && !e.hidden);
   if (eventMeta.length === 0) {
@@ -645,8 +668,9 @@ function createEventBlock(evt, timeSlots, displayTz, eventDate) {
   const weekday = isOtherDate ? `${formatWeekday(evt.start, displayTz)} ` : "";
   const time = `${weekday}${formatTime(evt.start, displayTz)} - ${formatTime(evt.end, displayTz)}`;
 
-  const iconHtml = evt.icon
-    ? `<img class="event-game-icon" src="${evt.icon}" alt="">`
+  const icon = evt.icon || gameIcons.get(normalizeGameName(evt.game));
+  const iconHtml = icon
+    ? `<img class="event-game-icon" src="${icon}" alt="">`
     : (!isNarrow ? '<div class="event-game-icon">GAME</div>' : "");
 
   block.innerHTML = `

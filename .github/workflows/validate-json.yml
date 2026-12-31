@@ -5,6 +5,7 @@ on:
     paths:
       - 'data/**'
       - 'img/**'
+      - 'games.json'
       - '.github/scripts/validate_events.py'
       - '.github/workflows/validate-json.yml'
 
@@ -17,5 +18,5 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Validate event files
+      - name: Validate event files and game library
         run: python3 .github/scripts/validate_events.py

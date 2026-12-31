@@ -190,13 +190,14 @@ async function copyLink() {
   }
 }
 
-// ── Event time / your time ──────────────────────────────────────────
+// ── Your time / event time ──────────────────────────────────────────
 
+// Your time is the default, unless the viewer has chosen event time before
 function loadTimePreference() {
   try {
-    return localStorage.getItem("useLocalTime") === "true";
+    return localStorage.getItem("useLocalTime") !== "false";
   } catch {
-    return false; // storage can be blocked
+    return true; // storage can be blocked
   }
 }
 
@@ -220,8 +221,8 @@ function getLocalTimezone(day, eventTz) {
 
 function renderTimeSwitch(localTz) {
   document.getElementById("timeSwitch").hidden = !localTz;
-  document.getElementById("eventTimeBtn").setAttribute("aria-pressed", !useLocalTime);
   document.getElementById("localTimeBtn").setAttribute("aria-pressed", useLocalTime);
+  document.getElementById("eventTimeBtn").setAttribute("aria-pressed", !useLocalTime);
 }
 
 // ── Init & loading ──────────────────────────────────────────────────

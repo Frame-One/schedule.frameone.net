@@ -217,7 +217,7 @@ async function buildEvent(id) {
     const alt = hasSchedule(day)
       ? `${event.eventName} stream schedule for ${formatDay(day.date)}, in ${zoneName(event.timezone)}`
       : `${event.eventName}, ${formatRange(event.days)}. Stream schedule coming soon.`;
-    days.push({ ...getDayRange(day, event.timezone), image: `/previews/images/${file}`, width, height, alt });
+    days.push({ ...getDayRange(day, event.timezone), image: `/previews/images/${file}`, width, height, alt, zone: hasSchedule(day) ? zoneName(event.timezone) : null });
   }
   // The site only opens on events listed in app.js
   return { weight: event.weight || 0, listed: listed.includes(`data/${id}/${id}.json`), days };

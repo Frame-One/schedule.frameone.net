@@ -34,9 +34,17 @@ export async function onRequestGet({ request, env, next }) {
     element(el) { el.after(imageTags, { html: true }); },
   });
   if (image) rewriter.on('meta[name="twitter:card"]', setContent("summary_large_image"));
-  if (!preview) return rewriter.transform(response);
+  // The picture is in the event's time zone, but the site shows the viewer's own
+  const zoneNote = image && image.zone && `Image is in ${image.zone}. Open the link for your time zone.`;
+  if (!preview) {
+    if (zoneNote) {
+      rewriter.on('meta[property="og:description"]', setContent(`Stream schedules for fighting game tournaments. ${zoneNote}`));
+    }
+    return rewriter.transform(response);
+  }
 
-  const { title, description } = preview;
+  const { title } = preview;
+  const description = zoneNote ? `Stream schedule for ${preview.dates}. ${zoneNote}` : preview.description;
   return rewriter
     .on("title", { element(el) { el.setInnerContent(title); } })
     .on('meta[name="description"]', setContent(description))
@@ -58,6 +66,7 @@ async function getPreview(env, url, eventId) {
     const hasSchedule = (day ? [day] : days).some((d) => d.streams && d.streams.length);
     return {
       title: `${eventName} Schedule`,
+      dates,
       description: hasSchedule
         ? `Stream schedule for ${dates}, shown in your time zone.`
         : `${dates}. The stream schedule isn't out yet.`,

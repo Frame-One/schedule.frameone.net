@@ -28,6 +28,12 @@ The `event` value is the name of the event's folder. The address in the browser 
 
 When a link to an event is posted on Discord or social media, `functions/index.js` (a Cloudflare Pages Function) adds the event's name, dates and logo to the preview.
 
+## Test Event
+
+To see how the site looks while an event is running, open https://schedule.frameone.net/?test=on. This adds a **Test Event** that is always running to the event dropdown, in your browser only. Open https://schedule.frameone.net/?test=off to hide it again.
+
+Its schedule is in `data/test-event/test-event.json`. The times there are moved to the present when the page loads, because of `"alwaysLive": true`. Don't use that on a real event.
+
 ## Listing an Event Early
 
 Until the stream schedule is out, give each day only a `date`. The site shows the event as upcoming, with a link to its website:

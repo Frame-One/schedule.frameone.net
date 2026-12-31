@@ -1,0 +1,87 @@
+{
+  "eventName": "Test Event",
+  "hidden": true,
+  "alwaysLive": true,
+  "footerText": "TEST EVENT, NOT A REAL SCHEDULE",
+  "website": "https://example.com",
+  "timezone": "America/New_York",
+  "days": [
+    {
+      "date": "2025-01-01",
+      "startTime": "2025-01-01T10:00:00-05:00",
+      "endTime": "2025-01-01T16:00:00-05:00",
+      "streams": [
+        {
+          "name": "twitch",
+          "platform": "twitch.tv",
+          "events": [
+            { "game": "Street Fighter 6", "phase": "Pools", "start": "2025-01-01T10:00:00-05:00", "end": "2025-01-01T12:30:00-05:00", "color": "#e85b5b" },
+            { "game": "Street Fighter 6", "phase": "Top 8", "start": "2025-01-01T12:30:00-05:00", "end": "2025-01-01T15:00:00-05:00", "color": "#e85b5b" }
+          ]
+        },
+        {
+          "name": "TwitchRivals",
+          "platform": "twitch.tv",
+          "events": [
+            { "game": "Super Smash Bros. Ultimate", "phase": "Top 8", "start": "2025-01-01T10:00:00-05:00", "end": "2025-01-01T16:00:00-05:00", "color": "#2b5ce8" }
+          ]
+        },
+        {
+          "name": "TwitchGaming",
+          "platform": "twitch.tv",
+          "events": [
+            { "game": "Tekken 8", "phase": "Pools", "start": "2025-01-01T10:00:00-05:00", "end": "2025-01-01T11:00:00-05:00", "color": "#50c878" },
+            { "game": "Tekken 8", "phase": "Top 8", "start": "2025-01-01T13:00:00-05:00", "end": "2025-01-01T15:00:00-05:00", "color": "#50c878" }
+          ]
+        },
+        {
+          "name": "@YouTube",
+          "platform": "youtube.com",
+          "events": [
+            { "game": "Guilty Gear Strive", "phase": "Top 24", "start": "2025-01-01T11:00:00-05:00", "end": "2025-01-01T13:00:00-05:00", "color": "#e8d44d" },
+            { "game": "2XKO", "phase": "Top 8", "start": "2025-01-01T13:00:00-05:00", "end": "2025-01-01T14:15:00-05:00", "color": "#b39ddb" }
+          ]
+        },
+        {
+          "name": "@YouTubeGaming",
+          "platform": "youtube.com",
+          "events": [
+            { "game": "Melee", "phase": "Pools", "start": "2025-01-01T10:00:00-05:00", "end": "2025-01-01T11:30:00-05:00", "color": "#f5a623" }
+          ]
+        },
+        {
+          "name": "@YouTubeCreators",
+          "platform": "youtube.com",
+          "events": [
+            { "game": "Game Without a Logo", "phase": "Pools", "start": "2025-01-01T10:00:00-05:00", "end": "2025-01-01T14:00:00-05:00", "color": "#50c878" }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2025-01-02",
+      "startTime": "2025-01-02T10:00:00-05:00",
+      "endTime": "2025-01-02T16:00:00-05:00",
+      "streams": [
+        {
+          "name": "twitch",
+          "platform": "twitch.tv",
+          "events": [
+            { "game": "Marvel Tokon", "phase": "Pools", "start": "2025-01-02T10:00:00-05:00", "end": "2025-01-02T13:00:00-05:00", "color": "#b39ddb" },
+            { "game": "Marvel Tokon", "phase": "Top 8", "start": "2025-01-02T13:00:00-05:00", "end": "2025-01-02T16:00:00-05:00", "color": "#b39ddb" }
+          ]
+        },
+        {
+          "name": "@YouTube",
+          "platform": "youtube.com",
+          "events": [
+            { "game": "Fatal Fury", "phase": "Top 8", "start": "2025-01-02T11:00:00-05:00", "end": "2025-01-02T14:00:00-05:00", "color": "#e85b5b" }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2025-01-03"
+    }
+  ]
+}

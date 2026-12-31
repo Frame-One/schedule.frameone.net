@@ -1,5 +1,6 @@
 const EVENTS = [
   { label: "Event Name", file: "data/template/template.json" },
+  { label: "Test Event", file: "data/test-event/test-event.json" },
   { label: "Frosty Faustings XVII", file: "data/frosty-faustings-xvii/frosty-faustings-xvii.json" },
   { label: "Genesis X3", file: "data/genesis-x3/genesis-x3.json" },
   { label: "Frosty Faustings XIX", file: "data/frosty-faustings-xix/frosty-faustings-xix.json" },
@@ -107,24 +108,12 @@ function getDateInTz(isoString, timeZone) {
   return parts; // returns YYYY-MM-DD, sortable and comparable
 }
 
+// Start of each half-hour column from the day's start to its end
 function generateTimeSlots(startTime, endTime) {
-  // Parse the UTC offset from the startTime string (e.g., "-06:00")
-  const offsetMatch = startTime.match(/([+-]\d{2}:\d{2})$/);
-  const offsetStr = offsetMatch ? offsetMatch[1] : "Z";
-  const offsetSign = offsetStr[0] === "-" ? -1 : 1;
-  const offsetH = parseInt(offsetStr.slice(1, 3), 10);
-  const offsetM = parseInt(offsetStr.slice(4, 6), 10);
-  const offsetMs = offsetSign * (offsetH * 3600000 + offsetM * 60000);
-
   const slots = [];
-  let current = new Date(startTime).getTime();
   const end = new Date(endTime).getTime();
-  while (current < end) {
-    // Compute the local date/time components for this offset
-    const local = new Date(current + offsetMs);
-    const iso = local.toISOString().replace("Z", ""); // local time as ISO without Z
-    slots.push(iso.slice(0, 19) + offsetStr);
-    current += SLOT_MS;
+  for (let time = new Date(startTime).getTime(); time < end; time += SLOT_MS) {
+    slots.push(new Date(time).toISOString());
   }
   return slots;
 }
@@ -223,6 +212,53 @@ function getGameIcon(evt) {
   return evt.icon || gameIcons.get(normalizeGameName(evt.game));
 }
 
+// ── Test event ──────────────────────────────────────────────────────
+
+// Opening /?test=on lists the test event in this browser until /?test=off
+function readTestMode() {
+  const url = new URL(location.href);
+  const param = url.searchParams.get("test");
+  if (param !== null) {
+    // Take it out of the address, so it isn't passed on in copied links
+    url.searchParams.delete("test");
+    history.replaceState(history.state, "", url);
+  }
+  try {
+    if (param === "on") localStorage.setItem("testMode", "on");
+    if (param === "off") localStorage.removeItem("testMode");
+    return localStorage.getItem("testMode") === "on";
+  } catch {
+    return param === "on"; // storage can be blocked
+  }
+}
+
+// Move an event's times so that its first day started about two hours ago
+function shiftToNow(data) {
+  const target = Math.floor(Date.now() / SLOT_MS) * SLOT_MS - 4 * SLOT_MS;
+  const offset = target - new Date(data.days[0].startTime).getTime();
+  const shift = (iso) => new Date(new Date(iso).getTime() + offset).toISOString();
+  const firstDate = Date.parse(data.days[0].date);
+  const newFirstDate = Date.parse(getDateInTz(new Date(target).toISOString(), data.timezone));
+
+  data.days.forEach((day) => {
+    day.date = new Date(Date.parse(day.date) - firstDate + newFirstDate).toISOString().slice(0, 10);
+    if (!hasSchedule(day)) return;
+    day.startTime = shift(day.startTime);
+    day.endTime = shift(day.endTime);
+    day.streams.forEach((stream) => stream.events.forEach((evt) => {
+      evt.start = shift(evt.start);
+      evt.end = shift(evt.end);
+    }));
+  });
+  return data;
+}
+
+async function fetchEvent(file) {
+  const res = await fetch(file);
+  const data = await res.json();
+  return data.alwaysLive ? shiftToNow(data) : data;
+}
+
 // ── Shareable links ─────────────────────────────────────────────────
 
 // An event's folder name is its id in links: ?event=genesis-x3&day=2
@@ -255,14 +291,20 @@ async function init() {
 
   // Fetch all event JSONs to sort them and pick the default. Events that fail to
   // load are left out rather than breaking the rest of the site.
+  const testMode = readTestMode();
   const iconsLoaded = loadGameIcons();
   const allEventMeta = await Promise.all(
     EVENTS.map(async (e) => {
       try {
-        const res = await fetch(e.file);
-        const data = await res.json();
+        const data = await fetchEvent(e.file);
         const range = getEventRange(data);
-        return { ...e, ...range, status: getEventStatus(range), weight: data.weight || 0, hidden: data.hidden === true };
+        const isTest = data.alwaysLive === true;
+        return {
+          ...e, ...range, isTest,
+          status: getEventStatus(range),
+          weight: data.weight || 0,
+          hidden: isTest ? !testMode : data.hidden === true,
+        };
       } catch (err) {
         console.error("Failed to load event:", e.file, err);
         return null;
@@ -280,9 +322,10 @@ async function init() {
 
   // Current and upcoming events first, soonest at the top, then past events
   // with the most recent at the top
-  const past = eventMeta.filter((e) => e.status === "ended").sort((a, b) => b.end - a.end);
-  const currentAndUpcoming = eventMeta.filter((e) => e.status !== "ended").sort((a, b) => a.start - b.start);
-  [["Current and upcoming", currentAndUpcoming], ["Past", past]].forEach(([label, events]) => {
+  const test = eventMeta.filter((e) => e.isTest);
+  const past = eventMeta.filter((e) => !e.isTest && e.status === "ended").sort((a, b) => b.end - a.end);
+  const currentAndUpcoming = eventMeta.filter((e) => !e.isTest && e.status !== "ended").sort((a, b) => a.start - b.start);
+  [["Current and upcoming", currentAndUpcoming], ["Past", past], ["Testing", test]].forEach(([label, events]) => {
     if (events.length === 0) return;
     const group = document.createElement("optgroup");
     group.label = label;
@@ -296,14 +339,15 @@ async function init() {
   });
 
   // Open the event in the link, else the current event with the highest weight,
-  // else the next one, else the most recent one
+  // else the next one, else the most recent one. Never the test event, unless
+  // it's in the link.
   const { autoEvent, autoDay } = history.state || {};
   const linkedId = new URLSearchParams(location.search).get("event");
   const linkedEvent = !autoEvent && eventMeta.find((e) => getEventId(e.file) === linkedId);
   const [topCurrent] = currentAndUpcoming
     .filter((e) => e.status === "current")
     .sort((a, b) => b.weight - a.weight);
-  const defaultEvent = linkedEvent || topCurrent || currentAndUpcoming[0] || past[0];
+  const defaultEvent = linkedEvent || topCurrent || currentAndUpcoming[0] || past[0] || test[0];
 
   eventSelect.value = defaultEvent.file;
 
@@ -325,8 +369,7 @@ async function init() {
 
 async function loadEvent(file, { autoEvent = false, useLinkedDay = false } = {}) {
   try {
-    const res = await fetch(file);
-    currentEventData = await res.json();
+    currentEventData = await fetchEvent(file);
     populateDaySelect(currentEventData.days);
 
     // Default to the current day based on event schedule times (not user's local date).

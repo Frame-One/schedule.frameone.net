@@ -48,7 +48,7 @@ Add `startTime`, `endTime` and `streams` to each day as its schedule is announce
 
 ## Game Logos
 
-`games.json` is the library of fighting games and their logos. [Browse it here](https://schedule.frameone.net/games).
+`games.json` is the library of fighting games and their logos.
 
 An event gets its logo automatically when its `game` matches a name or alias in the library. Case, accents, spaces and punctuation don't matter, so `SF6`, `Street Fighter 6` and `street fighter 6` all work.
 

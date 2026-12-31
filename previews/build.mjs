@@ -31,7 +31,7 @@ const formatRange = (days) => new Intl.DateTimeFormat("en-US", { month: "long", 
   .formatRange(new Date(days[0].date), new Date(days[days.length - 1].date));
 
 // "Top 8" and "Round 1" stay on one line
-const words = (s) => s.replace(/ (?=\d|→)/g, "\u00a0").replace(/(→) /g, "$1 ").split(" ");
+const words = (s) => s.replace(/ (?=\d)/g, "\u00a0").split(" ");
 
 // All ways to break text into at most n lines
 function breaks(text, n) {
@@ -110,7 +110,9 @@ async function draw(event, day) {
     best.ls.forEach((l, j) => text(l, 8, y + rh / 2 + (j - (best.ls.length - 1) / 2) * best.size, best.size, "#fff"));
 
     let prev = null;
-    for (const e of s.events) {
+    for (const evt of s.events) {
+      // Open Sans has no arrow
+      const e = { ...evt, phase: (evt.phase || "").replace(/\s*→\s*/g, " to ") };
       const a = +new Date(e.start), b = +new Date(e.end);
       if (!(Math.min(b, t1) > Math.max(a, t0))) continue;
       const g = lib.get(norm(e.game)), key = g ? g.name : norm(e.game);

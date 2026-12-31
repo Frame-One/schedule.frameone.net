@@ -6,7 +6,13 @@ A tournament schedule viewer for fighting game events. Displays multi-day, multi
 
 1. Create a new folder for your event under `/data`, using only lowercase letters, numbers and hyphens (e.g. `genesis-x3`). In it, create a JSON file with the same name as the folder (e.g. `data/genesis-x3/genesis-x3.json`) with your event data. The name is used in links to your event. See the fields below for reference.
 
-2. Open a pull request with your changes. The `validate-json` workflow will check your JSON for syntax errors.
+   If the stream schedule isn't out yet, you can list the event with only its dates. See [Listing an Event Early](#listing-an-event-early).
+
+2. Open a pull request with your changes. The `validate-json` workflow checks for missing fields, wrong times, overlapping events and missing images, and shows any problems on the pull request. To run the same check yourself (Python 3.11 or later):
+
+   ```bash
+   python3 .github/scripts/validate_events.py
+   ```
 
 3. Wait for your PR to be reviewed and merged. Once merged, your event will be available on the site.
 
@@ -21,6 +27,24 @@ A tournament schedule viewer for fighting game events. Displays multi-day, multi
 The `event` value is the name of the event's folder. **Copy link** on the site gives you a link to the event and day you are viewing.
 
 When a link to an event is posted on Discord or social media, `functions/index.js` (a Cloudflare Pages Function) adds the event's name, dates and logo to the preview.
+
+## Listing an Event Early
+
+Until the stream schedule is out, give each day only a `date`. The site shows the event as upcoming, with a link to its website:
+
+```json
+{
+  "eventName": "Event Name",
+  "website": "https://example.com",
+  "timezone": "America/New_York",
+  "days": [
+    { "date": "2027-01-01" },
+    { "date": "2027-01-02" }
+  ]
+}
+```
+
+Add `startTime`, `endTime` and `streams` to each day as its schedule is announced.
 
 ## JSON Structure
 
@@ -68,6 +92,7 @@ When a link to an event is posted on Discord or social media, `functions/index.j
 | `hidden` | No | Set to `true` to hide the event from the dropdown |
 | `weight` | No | Tie-breaker for default selection when multiple events overlap (higher = priority) |
 | `footerText` | No | Text displayed in the footer |
+| `website` | No | Link to the event's website, shown for days without a stream schedule |
 | `timezone` | Yes | IANA timezone identifier for the event (e.g. `America/Chicago`) |
 
 ### Day Fields
@@ -75,9 +100,9 @@ When a link to an event is posted on Discord or social media, `functions/index.j
 | Field | Required | Description |
 |-------|----------|-------------|
 | `date` | Yes | Date in `YYYY-MM-DD` format |
-| `startTime` | Yes | Day start time in ISO 8601 with UTC offset |
-| `endTime` | Yes | Day end time in ISO 8601 with UTC offset |
-| `streams` | Yes | Array of stream objects |
+| `startTime` | With schedule | Day start time in ISO 8601 with UTC offset |
+| `endTime` | With schedule | Day end time in ISO 8601 with UTC offset |
+| `streams` | With schedule | Array of stream objects |
 
 ### Stream Fields
 

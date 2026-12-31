@@ -1,0 +1,14 @@
+{
+  "eventName": "Frosty Faustings XIX",
+  "logo": "data/frosty-faustings-xvii/logo.png",
+  "weight": 5,
+  "footerText": "FROSTYFAUSTINGS.COM/SCHEDULE",
+  "website": "https://frostyfaustings.com/schedule/",
+  "timezone": "America/Chicago",
+  "days": [
+    { "date": "2027-01-28" },
+    { "date": "2027-01-29" },
+    { "date": "2027-01-30" },
+    { "date": "2027-01-31" }
+  ]
+}

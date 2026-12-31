@@ -1,0 +1,12 @@
+{
+  "eventName": "Genesis X4",
+  "weight": 1,
+  "footerText": "GENESIS.GG",
+  "website": "https://www.genesis.gg/",
+  "timezone": "America/Los_Angeles",
+  "days": [
+    { "date": "2027-02-12" },
+    { "date": "2027-02-13" },
+    { "date": "2027-02-14" }
+  ]
+}

@@ -42,9 +42,12 @@ async function getPreview(env, url, eventId) {
 
     const day = days[Number(url.searchParams.get("day")) - 1];
     const dates = day ? formatDay(day.date) : formatRange(days);
+    const hasSchedule = (day ? [day] : days).some((d) => d.streams && d.streams.length);
     return {
       title: `${eventName} Schedule`,
-      description: `Stream schedule for ${dates}, shown in your time zone.`,
+      description: hasSchedule
+        ? `Stream schedule for ${dates}, shown in your time zone.`
+        : `${dates}. The stream schedule isn't out yet.`,
       logo: logo && new URL(logo, url.origin).href,
     };
   } catch {

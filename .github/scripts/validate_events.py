@@ -19,6 +19,7 @@ EVENT_FIELDS = {
     "eventName": (str, True),
     "logo": (str, False),
     "hidden": (bool, False),
+    "alwaysLive": (bool, False),
     "weight": (int, False),
     "footerText": (str, False),
     "website": (str, False),

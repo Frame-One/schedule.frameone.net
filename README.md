@@ -66,6 +66,10 @@ To add a game, put its logo in `img` and add a line to `games.json`:
 
 Logos should be PNGs with a transparent background, cropped to the edges of the logo, and at most 256 pixels wide and 128 pixels high. Logos are the property of their publishers and are used here only to identify each game.
 
+## Updating the Site
+
+Changes reach visitors the next time they load the page. Browsers keep `app.js` and `style.css` for up to four hours, so `previews/build.sh` adds a version to their addresses in `index.html` on each deploy, such as `app.js?v=1a2b3c4d5e`. It changes when the file does, so there is nothing to update by hand. Event files are always loaded fresh.
+
 ## Link Preview Images
 
 Cloudflare draws the pictures each time it deploys the site, so there is nothing to do when a schedule changes. The Pages project's build command runs `previews/build.sh`, which runs `previews/build.mjs`. If that fails, the site still deploys and link previews show the event's logo.

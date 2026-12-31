@@ -24,7 +24,7 @@ A tournament schedule viewer for fighting game events. Displays multi-day, multi
 | `https://schedule.frameone.net/?event=genesis-x3` | That event, on its current day |
 | `https://schedule.frameone.net/?event=genesis-x3&day=2` | The second day of that event |
 
-The `event` value is the name of the event's folder. **Copy link** on the site gives you a link to the event and day you are viewing.
+The `event` value is the name of the event's folder. The address in the browser always matches the event and day you are viewing, so you can copy it from there. For a bookmark that always opens the current event, use the address without anything after the `/`.
 
 When a link to an event is posted on Discord or social media, `functions/index.js` (a Cloudflare Pages Function) adds the event's name, dates and logo to the preview.
 

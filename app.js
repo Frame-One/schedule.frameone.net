@@ -237,29 +237,15 @@ function getLinkedDay(days) {
   return Number.isInteger(day) && day >= 1 && day <= days.length ? day - 1 : null;
 }
 
-// Pass no dayIndex for a link that opens on the event's current day
-function buildLink(file, dayIndex) {
+// Keep the address matching the page, so it can be copied from the browser at
+// any time. autoEvent and autoDay record what the site picked rather than the
+// viewer: browsers keep this state when reloading, so a reload can pick again
+// and move on to the current event or day. A copied link doesn't include it.
+function updateAddress(file, dayIndex, { autoEvent = false, autoDay = false } = {}) {
   const url = new URL(location.href);
   url.searchParams.set("event", getEventId(file));
-  if (dayIndex === undefined) {
-    url.searchParams.delete("day");
-  } else {
-    url.searchParams.set("day", dayIndex + 1);
-  }
-  return url.href;
-}
-
-async function copyLink() {
-  const link = buildLink(document.getElementById("eventSelect").value, currentDayIndex);
-  const button = document.getElementById("copyLink");
-  try {
-    await navigator.clipboard.writeText(link);
-    button.textContent = "Link copied";
-    setTimeout(() => { button.textContent = "Copy link"; }, 2000);
-  } catch {
-    // Clipboard access can be blocked, so let the viewer copy it by hand
-    window.prompt("Copy this link:", link);
-  }
+  url.searchParams.set("day", dayIndex + 1);
+  history.replaceState({ autoEvent, autoDay }, "", url);
 }
 
 // ── Your time / event time ──────────────────────────────────────────
@@ -347,8 +333,9 @@ async function init() {
 
   // Open the event in the link, else the current event with the highest weight,
   // else the next one, else the most recent one
+  const { autoEvent, autoDay } = history.state || {};
   const linkedId = new URLSearchParams(location.search).get("event");
-  const linkedEvent = eventMeta.find((e) => getEventId(e.file) === linkedId);
+  const linkedEvent = !autoEvent && eventMeta.find((e) => getEventId(e.file) === linkedId);
   const [topCurrent] = currentAndUpcoming
     .filter((e) => e.status === "current")
     .sort((a, b) => b.weight - a.weight);
@@ -357,23 +344,24 @@ async function init() {
   eventSelect.value = defaultEvent.file;
 
   eventSelect.addEventListener("change", () => {
-    history.replaceState(null, "", buildLink(eventSelect.value));
     loadEvent(eventSelect.value);
   });
   daySelect.addEventListener("change", () => {
     currentDayIndex = parseInt(daySelect.value, 10);
-    history.replaceState(null, "", buildLink(eventSelect.value, currentDayIndex));
+    updateAddress(eventSelect.value, currentDayIndex);
     renderDay(currentDayIndex);
   });
-  document.getElementById("copyLink").addEventListener("click", copyLink);
   document.getElementById("eventTimeBtn").addEventListener("click", () => setUseLocalTime(false));
   document.getElementById("localTimeBtn").addEventListener("click", () => setUseLocalTime(true));
 
   // The day in a link only applies to the event in that link
-  await loadEvent(defaultEvent.file, Boolean(linkedEvent));
+  await loadEvent(defaultEvent.file, {
+    autoEvent: !linkedEvent,
+    useLinkedDay: Boolean(linkedEvent) && !autoDay,
+  });
 }
 
-async function loadEvent(file, useLinkedDay = false) {
+async function loadEvent(file, { autoEvent = false, useLinkedDay = false } = {}) {
   try {
     const res = await fetch(file);
     currentEventData = await res.json();
@@ -395,6 +383,7 @@ async function loadEvent(file, useLinkedDay = false) {
     }
     const linkedDay = useLinkedDay ? getLinkedDay(days) : null;
     currentDayIndex = linkedDay !== null ? linkedDay : dayIdx;
+    updateAddress(file, currentDayIndex, { autoEvent, autoDay: linkedDay === null });
 
     const daySelect = document.getElementById("scheduleSelect");
     daySelect.value = currentDayIndex;

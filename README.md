@@ -46,6 +46,20 @@ Until the stream schedule is out, give each day only a `date`. The site shows th
 
 Add `startTime`, `endTime` and `streams` to each day as its schedule is announced.
 
+## Game Logos
+
+`games.json` is the library of fighting games and their logos. [Browse it here](https://schedule.frameone.net/games).
+
+An event gets its logo automatically when its `game` matches a name or alias in the library. Case, accents, spaces and punctuation don't matter, so `SF6`, `Street Fighter 6` and `street fighter 6` all work.
+
+To add a game, put its logo in `img` and add a line to `games.json`:
+
+```json
+{"name": "Street Fighter 6", "icon": "img/sf6.png", "aliases": ["SF6"]}
+```
+
+Logos should be PNGs with a transparent background, cropped to the edges of the logo, and at most 256 pixels wide and 128 pixels high. Logos are the property of their publishers and are used here only to identify each game.
+
 ## JSON Structure
 
 ```json
@@ -118,7 +132,7 @@ Add `startTime`, `endTime` and `streams` to each day as its schedule is announce
 | Field | Required | Description |
 |-------|----------|-------------|
 | `game` | Yes | Game title |
-| `icon` | No | Path to game icon image |
+| `icon` | No | Path to a logo image. Only needed for games that aren't in the [game library](#game-logos) |
 | `phase` | Yes | Tournament phase (e.g. `Pools`, `Top 8`, `Grand Finals`) |
 | `start` | Yes | Start time in ISO 8601 with UTC offset |
 | `end` | Yes | End time in ISO 8601 with UTC offset |
@@ -129,4 +143,4 @@ Add `startTime`, `endTime` and `streams` to each day as its schedule is announce
 - All times must include the UTC offset matching the event timezone (e.g. `-05:00` for EST, `-06:00` for CST)
 - The grid is drawn in half-hour steps, but events can start and end at any minute (e.g. `T13:15:00`)
 - `endTime` can extend past midnight into the next day (e.g. `2025-01-25T00:00:00-06:00` for a Friday schedule ending at midnight)
-- You can include new logos for games and streams if needed in the `img` folder. The reccommended size for game icons is 64 pixels in height and a flexible width, and stream logos should be around 64x64 pixels.
+- Stream logos go in the `img` folder and should be around 64x64 pixels

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check every event file in data/. Run from the repository root:
+"""Check every event file in data/, and the game library in games.json. Run from the repository root:
 
     python3 .github/scripts/validate_events.py
 """
@@ -7,6 +7,7 @@
 import json
 import re
 import sys
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -43,6 +44,11 @@ GAME_FIELDS = {
     "start": (str, True),
     "end": (str, True),
     "color": (str, True),
+}
+LIBRARY_FIELDS = {
+    "name": (str, True),
+    "icon": (str, True),
+    "aliases": (list, False),
 }
 MAY_BE_EMPTY = {"phase", "footerText"}
 
@@ -217,6 +223,40 @@ def check_file(path, app_js):
     return checker
 
 
+def normalize_game_name(name):
+    """Same as normalizeGameName in app.js"""
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", name).lower())
+
+
+def check_games(path):
+    checker = Checker(path)
+    try:
+        games = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as err:
+        checker.error("", f"not valid JSON: {err}")
+        return checker
+    if not isinstance(games, list):
+        checker.error("", "should be a list in [ ]")
+        return checker
+    seen = {}
+    for number, game in enumerate(games, 1):
+        where = f"game {number}"
+        if isinstance(game, dict) and game.get("name"):
+            where = f'{where} ({game["name"]})'
+        if not checker.fields(where, game, LIBRARY_FIELDS):
+            continue
+        checker.image(where, "icon", game)
+        for name in [game["name"], *game.get("aliases", [])]:
+            key = normalize_game_name(name) if isinstance(name, str) else ""
+            if not key:
+                checker.error(where, f"not a usable name: {name!r}")
+            elif key in seen:
+                checker.error(where, f'"{name}" is already used by {seen[key]}')
+            else:
+                seen[key] = where
+    return checker
+
+
 def annotate(level, path, message):
     # GitHub shows these on the pull request. %, CR and LF need escaping there.
     message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
@@ -226,16 +266,17 @@ def annotate(level, path, message):
 def main():
     app_js = Path("app.js").read_text(encoding="utf-8")
     paths = sorted(Path("data").rglob("*.json"))
+    checkers = [check_games(Path("games.json"))] + [check_file(path, app_js) for path in paths]
     failed = 0
-    for path in paths:
-        checker = check_file(path, app_js)
+    for checker in checkers:
+        path = checker.path
         print(f'{"FAIL" if checker.errors else "OK  "} {path.as_posix()}')
         for message in checker.errors:
             annotate("error", path, message)
         for message in checker.warnings:
             annotate("warning", path, message)
         failed += bool(checker.errors)
-    print(f"\n{len(paths)} event files checked, {failed} with errors")
+    print(f"\n{len(checkers)} files checked, {failed} with errors")
     return 1 if failed or not paths else 0
 
 

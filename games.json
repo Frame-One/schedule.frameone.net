@@ -37,7 +37,7 @@
   {"name": "Guilty Gear Xrd REV 2", "icon": "img/ggxrd-rev2.png", "aliases": ["GGXrd", "Guilty Gear Xrd", "Guilty Gear Rev2", "Xrd", "Rev 2"]},
   {"name": "Guilty Gear XX Accent Core Plus R", "icon": "img/ggacr.png", "aliases": ["+R", "GGACR", "GGACPR", "Guilty Gear +R", "Guilty Gear XX AC +R", "Guilty Gear XX Accent Core +R"]},
   {"name": "Hokuto no Ken", "icon": "img/hnk.png", "aliases": ["HNK", "Fist of the North Star"]},
-  {"name": "Idol Showdown", "icon": "img/idol-showdown.png"},
+  {"name": "Idol Showdown", "icon": "img/idol-showdown.png", "aliases": ["Idols"]},
   {"name": "Injustice 2", "icon": "img/injustice-2.png"},
   {"name": "Invincible VS", "icon": "img/invs.png"},
   {"name": "JoJo's Bizarre Adventure: All-Star Battle R", "icon": "img/jojo-asbr.png", "aliases": ["JoJo ASBR", "ASBR", "JoJo's Bizarre Adventure All Star Battle"]},
@@ -104,7 +104,7 @@
   {"name": "Under Night In-Birth II Sys:Celes", "icon": "img/uni2.png", "aliases": ["UNI2", "Under Night In-Birth II", "Under Night"]},
   {"name": "Vampire Savior", "icon": "img/vsav.png", "aliases": ["VSAV"]},
   {"name": "Virtua Fighter 5 R.E.V.O.", "icon": "img/vf5-revo.png", "aliases": ["VF5", "VF5 REVO", "Virtua Fighter 5", "Virtua Fighter 5 R.E.V.O. World Stage"]},
-  {"name": "Windjammers 2", "icon": "img/windjammers-2.png"},
+  {"name": "Windjammers 2", "icon": "img/windjammers-2.png", "aliases": ["WJ2"]},
   {"name": "Wonderful World", "icon": "img/wanwan.png", "aliases": ["WanWan"]},
   {"name": "Your Only Move Is HUSTLE", "icon": "img/hustle.png", "aliases": ["YOMI Hustle"]}
 ]

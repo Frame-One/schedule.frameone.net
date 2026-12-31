@@ -71,6 +71,7 @@
   {"name": "Skullgirls 2nd Encore", "icon": "img/sg2e.png", "aliases": ["Skullgirls", "SG"]},
   {"name": "Slap City", "icon": "img/slap-city.png"},
   {"name": "SNK vs. Capcom: SVC Chaos", "icon": "img/svc-chaos.png", "aliases": ["SVC", "SVC Chaos"]},
+  {"name": "Soulcalibur II", "icon": "img/soulcalibur-2.png", "aliases": ["SC2", "SCII", "Soulcalibur 2", "Soul Caliber 2"]},
   {"name": "Soulcalibur VI", "icon": "img/soulcalibur-6.png", "aliases": ["SCVI", "SC6", "Soul Calibur 6"]},
   {"name": "Street Fighter 30th Anniversary Collection", "icon": "img/sf-30th.png"},
   {"name": "Street Fighter 6", "icon": "img/sf6.png", "aliases": ["SF6"]},

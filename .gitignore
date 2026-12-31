@@ -1,2 +1,5 @@
 # Local .claude directories
 .claude/
+# Made by previews/build.sh
+previews/images/
+previews/node_modules/

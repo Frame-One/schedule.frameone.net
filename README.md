@@ -26,7 +26,7 @@ A tournament schedule viewer for fighting game events. Displays multi-day, multi
 
 The `event` value is the name of the event's folder. The address in the browser always matches the event and day you are viewing, so you can copy it from there. For a bookmark that always opens the current event, use the address without anything after the `/`.
 
-When a link to an event is posted on Discord or social media, `functions/index.js` (a Cloudflare Pages Function) adds the event's name, dates and logo to the preview.
+When a link to an event is posted on Discord or social media, `functions/index.js` (a Cloudflare Pages Function) adds the event's name, dates and a picture of that day's schedule to the preview. See [Link Preview Images](#link-preview-images).
 
 ## Test Event
 
@@ -65,6 +65,20 @@ To add a game, put its logo in `img` and add a line to `games.json`:
 ```
 
 Logos should be PNGs with a transparent background, cropped to the edges of the logo, and at most 256 pixels wide and 128 pixels high. Logos are the property of their publishers and are used here only to identify each game.
+
+## Link Preview Images
+
+Cloudflare draws the pictures each time it deploys the site, so there is nothing to do when a schedule changes. The Pages project's build command runs `previews/build.sh`, which runs `previews/build.mjs`. If that fails, the site still deploys and link previews show the event's logo.
+
+Times are in the event's time zone. Where a game's full name doesn't fit, the picture uses a shorter `aliases` name from `games.json`.
+
+Discord keeps showing the old picture in messages that are already posted. Post the link again to show a changed schedule.
+
+To make the pictures yourself (Node.js 22 or later), run this and look in `previews/images`:
+
+```bash
+sh previews/build.sh
+```
 
 ## JSON Structure
 

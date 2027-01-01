@@ -1,0 +1,13 @@
+{
+  "eventName": "Evo Singapore 2027",
+  "logo": "data/evo-singapore-2027/logo.png",
+  "timezone": "Asia/Singapore",
+  "website": "https://evosingapore.gg/",
+  "footerText": "EVOSINGAPORE.GG",
+  "weight": 8,
+  "days": [
+    { "date": "2027-01-15" },
+    { "date": "2027-01-16" },
+    { "date": "2027-01-17" }
+  ]
+}

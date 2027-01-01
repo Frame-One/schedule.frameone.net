@@ -1,0 +1,13 @@
+{
+  "eventName": "Evo Brazil 2027",
+  "logo": "data/evo-brazil-2027/logo.png",
+  "timezone": "America/Sao_Paulo",
+  "website": "https://www.evobrazil.gg/",
+  "footerText": "EVOBRAZIL.GG",
+  "weight": 8,
+  "days": [
+    { "date": "2027-03-26" },
+    { "date": "2027-03-27" },
+    { "date": "2027-03-28" }
+  ]
+}

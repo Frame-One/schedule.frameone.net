@@ -1,0 +1,14 @@
+{
+  "eventName": "Capcom Cup 13",
+  "timezone": "Asia/Tokyo",
+  "website": "https://sf.esports.capcom.com/cpt/",
+  "footerText": "SF.ESPORTS.CAPCOM.COM",
+  "weight": 9,
+  "days": [
+    { "date": "2027-03-10" },
+    { "date": "2027-03-11" },
+    { "date": "2027-03-12" },
+    { "date": "2027-03-13" },
+    { "date": "2027-03-14" }
+  ]
+}

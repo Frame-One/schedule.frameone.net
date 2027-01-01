@@ -68,6 +68,14 @@ Leave out `icon` if you don't have a logo yet. Games without a logo, or that are
 
 Logos should be PNGs with a transparent background, cropped to the edges of the logo, and at most 256 pixels wide and 128 pixels high. Logos are the property of their publishers and are used here only to identify each game.
 
+## Tracking Tournaments
+
+A scheduled Claude session looks for new tournament dates and stream schedules every day, and opens a pull request when it finds one. Compare it with the picture linked in the pull request before merging, as most schedules are read from pictures.
+
+- `tracking/events.json`: the tournaments to follow. Add one here to track it.
+- `tracking/INSTRUCTIONS.md`: what the session does.
+- `tracking/seen.json`: images it has already looked at.
+
 ## Updating the Site
 
 Changes reach visitors the next time they load the page. Browsers keep `app.js` and `style.css` for up to four hours, so `previews/build.sh` adds a version to their addresses in `index.html` on each deploy, such as `app.js?v=1a2b3c4d5e`. It changes when the file does, so there is nothing to update by hand. Event files are always loaded fresh.

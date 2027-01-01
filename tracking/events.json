@@ -1,0 +1,46 @@
+[
+  {
+    "series": "Frosty Faustings",
+    "prefix": "frosty-faustings-",
+    "timezone": "America/Chicago",
+    "weight": 5,
+    "pages": ["https://frostyfaustings.com/schedule/", "https://frostyfaustings.com/"],
+    "search": "Frosty Faustings stream schedule",
+    "notes": "The schedule page has a preliminary picture first, with games by day but no times. Wait for the detailed one."
+  },
+  {
+    "series": "Genesis",
+    "prefix": "genesis-",
+    "timezone": "America/Los_Angeles",
+    "weight": 1,
+    "pages": ["https://www.genesis.gg/"],
+    "search": "Genesis Smash tournament stream schedule"
+  },
+  {
+    "series": "Evo",
+    "prefix": "evo-",
+    "timezone": "America/Los_Angeles",
+    "weight": 10,
+    "pages": ["https://evo.gg/schedule/", "https://evo.gg/events/"],
+    "search": "Evo Las Vegas fighting game stream schedule",
+    "notes": "Only the main event in Las Vegas. The schedule page also has showcase, cosplay and meet and greet schedules: use only the stream schedule."
+  },
+  {
+    "series": "Combo Breaker",
+    "prefix": "combo-breaker-",
+    "timezone": "America/Chicago",
+    "weight": 7,
+    "pages": ["https://combobreaker.org/"],
+    "search": "Combo Breaker fighting game stream schedule",
+    "notes": "Usually Memorial Day weekend. The site is under maintenance until the next event is announced."
+  },
+  {
+    "series": "CEO",
+    "prefix": "ceo-",
+    "timezone": "America/New_York",
+    "weight": 7,
+    "pages": [],
+    "search": "CEO Gaming fighting game championships stream schedule",
+    "notes": "ceogaming.org blocks automated visitors, so don't fetch it. Use web search and news articles."
+  }
+]

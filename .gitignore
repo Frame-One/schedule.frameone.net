@@ -3,3 +3,5 @@
 # Made by previews/build.sh
 previews/images/
 previews/node_modules/
+# Made by previews/make-index.mjs
+event-list.json

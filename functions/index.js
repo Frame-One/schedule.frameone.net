@@ -103,7 +103,6 @@ function findImage(images, eventId, linkedDay) {
 
 function getDefaultEvent(images, now) {
   const events = images
-    .filter((e) => e.listed)
     .map((e) => ({ ...e, start: e.days[0].start, end: e.days[e.days.length - 1].end }));
   const notEnded = events.filter((e) => now <= e.end).sort((a, b) => a.start - b.start);
   const [current] = notEnded.filter((e) => now >= e.start).sort((a, b) => b.weight - a.weight);

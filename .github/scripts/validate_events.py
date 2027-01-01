@@ -204,7 +204,7 @@ class Checker:
         return slot
 
 
-def check_file(path, app_js):
+def check_file(path):
     checker = Checker(path)
     if len(path.parts) != 3:
         checker.error("", "event files must be directly inside their own folder: data/your-event/your-event.json")
@@ -213,8 +213,6 @@ def check_file(path, app_js):
         checker.error("", f"rename this file to {path.parent.name}.json, to match its folder")
     if not re.fullmatch(r"[a-z0-9-]+", path.parent.name):
         checker.error("", "the folder name can only use lowercase letters, numbers and hyphens")
-    if f'"{path.as_posix()}"' not in app_js:
-        checker.warnings.append("not in the EVENTS list in app.js yet, so it won't appear on the site")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError) as err:
@@ -265,9 +263,8 @@ def annotate(level, path, message):
 
 
 def main():
-    app_js = Path("app.js").read_text(encoding="utf-8")
     paths = sorted(Path("data").rglob("*.json"))
-    checkers = [check_games(Path("games.json"))] + [check_file(path, app_js) for path in paths]
+    checkers = [check_games(Path("games.json"))] + [check_file(path) for path in paths]
     failed = 0
     for checker in checkers:
         path = checker.path

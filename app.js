@@ -1,17 +1,3 @@
-const EVENTS = [
-  { label: "Event Name", file: "data/template/template.json" },
-  { label: "Test Event", file: "data/test-event/test-event.json" },
-  { label: "Evo Singapore 2027", file: "data/evo-singapore-2027/evo-singapore-2027.json" },
-  { label: "Evo Brazil 2027", file: "data/evo-brazil-2027/evo-brazil-2027.json" },
-  { label: "Capcom Cup 13", file: "data/capcom-cup-13/capcom-cup-13.json" },
-  { label: "Evo Japan 2027", file: "data/evo-japan-2027/evo-japan-2027.json" },
-  { label: "Frosty Faustings XVII", file: "data/frosty-faustings-xvii/frosty-faustings-xvii.json" },
-  { label: "Genesis X3", file: "data/genesis-x3/genesis-x3.json" },
-  { label: "Frosty Faustings XIX", file: "data/frosty-faustings-xix/frosty-faustings-xix.json" },
-  { label: "Genesis X4", file: "data/genesis-x4/genesis-x4.json" },
-  { label: "CEO 2027", file: "data/ceo-2027/ceo-2027.json" },
-];
-
 const ADDITIONAL_TIMEZONES = [
   { name: "US Pacific (CA)", iana: "America/Los_Angeles" },
   { name: "US Central (TX)", iana: "America/Chicago" },
@@ -259,6 +245,12 @@ function shiftToNow(data) {
   return data;
 }
 
+// Made from the folders in data/ by previews/make-index.mjs on each deploy
+async function fetchEventList() {
+  const res = await fetch("event-list.json");
+  return res.json();
+}
+
 async function fetchEvent(file) {
   const res = await fetch(file);
   const data = await res.json();
@@ -299,20 +291,29 @@ async function init() {
   // load are left out rather than breaking the rest of the site.
   const testMode = readTestMode();
   const iconsLoaded = loadGameIcons();
+  let files;
+  try {
+    files = await fetchEventList();
+  } catch (err) {
+    console.error("Failed to load event-list.json. Running the site locally? See the README.", err);
+    showLoadError();
+    return;
+  }
   const allEventMeta = await Promise.all(
-    EVENTS.map(async (e) => {
+    files.map(async (file) => {
       try {
-        const data = await fetchEvent(e.file);
+        const data = await fetchEvent(file);
         const range = getEventRange(data);
         const isTest = data.alwaysLive === true;
         return {
-          ...e, ...range, isTest,
+          file, ...range, isTest,
+          name: data.eventName,
           status: getEventStatus(range),
           weight: data.weight || 0,
           hidden: isTest ? !testMode : data.hidden === true,
         };
       } catch (err) {
-        console.error("Failed to load event:", e.file, err);
+        console.error("Failed to load event:", file, err);
         return null;
       }
     })
@@ -338,7 +339,7 @@ async function init() {
     events.forEach((e) => {
       const opt = document.createElement("option");
       opt.value = e.file;
-      opt.textContent = e.label;
+      opt.textContent = e.name;
       group.appendChild(opt);
     });
     eventSelect.appendChild(group);

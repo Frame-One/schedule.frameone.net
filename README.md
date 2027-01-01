@@ -80,6 +80,18 @@ A scheduled Claude session looks for new tournament dates and stream schedules e
 
 Changes reach visitors the next time they load the page. Browsers keep `app.js` and `style.css` for up to four hours, so `previews/build.sh` adds a version to their addresses in `index.html` on each deploy, such as `app.js?v=1a2b3c4d5e`. It changes when the file does, so there is nothing to update by hand. Event files are always loaded fresh.
 
+Each deploy also lists the events in `data/` for the site, in `event-list.json`, so a new event only needs its own folder. If that fails, the deploy stops and the current site stays up.
+
+To view the site on your own computer (Node.js 22 or later), make the list and start a web server, then open http://localhost:8000:
+
+```bash
+node previews/make-index.mjs
+```
+
+```bash
+python3 -m http.server
+```
+
 ## Link Preview Images
 
 Cloudflare draws the pictures each time it deploys the site, so there is nothing to do when a schedule changes. The Pages project's build command runs `previews/build.sh`, which runs `previews/build.mjs`. If that fails, the site still deploys and link previews show the event's logo.

@@ -27,6 +27,7 @@ const LABEL_WIDTH = "var(--label-width)";
 let currentEventData = null;
 let currentDayIndex = 0;
 let gameIcons = new Map(); // normalized game name → icon path, from games.json
+const GENERIC_ICON = "img/generic.svg"; // for games without a logo
 let playheadInterval = null;
 
 // ── Formatting helpers ──────────────────────────────────────────────
@@ -201,7 +202,7 @@ async function loadGameIcons() {
   try {
     const games = await (await fetch("games.json")).json();
     games.forEach(({ name, aliases = [], icon }) => {
-      [name, ...aliases].forEach((n) => gameIcons.set(normalizeGameName(n), icon));
+      if (icon) [name, ...aliases].forEach((n) => gameIcons.set(normalizeGameName(n), icon));
     });
   } catch (err) {
     console.error("Failed to load game logos:", err); // the schedule works without them
@@ -209,7 +210,7 @@ async function loadGameIcons() {
 }
 
 function getGameIcon(evt) {
-  return evt.icon || gameIcons.get(normalizeGameName(evt.game));
+  return evt.icon || gameIcons.get(normalizeGameName(evt.game)) || GENERIC_ICON;
 }
 
 // ── Test event ──────────────────────────────────────────────────────
@@ -664,19 +665,13 @@ function createEventBlock(evt, timeSlots, displayTz, eventDate) {
   block.style.width = `${widthPct}%`;
   block.style.background = evt.color || "#888";
 
-  const isNarrow = end - start <= 2 * SLOT_MS;
   const isOtherDate = getDateInTz(evt.start, displayTz) !== eventDate;
   const weekday = isOtherDate ? `${formatWeekday(evt.start, displayTz)} ` : "";
   const time = `${weekday}${formatTime(evt.start, displayTz)} - ${formatTime(evt.end, displayTz)}`;
 
-  const icon = getGameIcon(evt);
-  const iconHtml = icon
-    ? `<img class="event-game-icon" src="${icon}" alt="">`
-    : (!isNarrow ? '<div class="event-game-icon">GAME</div>' : "");
-
   block.innerHTML = `
     <div class="event-content">
-      ${iconHtml}
+      <img class="event-game-icon" src="${getGameIcon(evt)}" alt="">
       <div class="event-text">
         <div class="event-title-text">${evt.game}</div>
         <div class="event-phase">${evt.phase || ""}</div>
@@ -765,13 +760,10 @@ function createLiveCard({ stream, live, next }, displayTz) {
   if (url) add(head, "live-watch external", live ? "Watch" : "Channel");
 
   const game = add(card, "live-game");
-  const icon = getGameIcon(evt);
-  if (icon) {
-    const img = document.createElement("img");
-    img.src = icon;
-    img.alt = "";
-    game.appendChild(img);
-  }
+  const img = document.createElement("img");
+  img.src = getGameIcon(evt);
+  img.alt = "";
+  game.appendChild(img);
   const text = add(game, "live-text");
   add(text, "live-title", evt.game);
   add(text, "live-phase", evt.phase);

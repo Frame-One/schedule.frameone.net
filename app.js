@@ -1,6 +1,9 @@
 const EVENTS = [
   { label: "Event Name", file: "data/template/template.json" },
   { label: "Test Event", file: "data/test-event/test-event.json" },
+  { label: "Evo Singapore 2027", file: "data/evo-singapore-2027/evo-singapore-2027.json" },
+  { label: "Evo Brazil 2027", file: "data/evo-brazil-2027/evo-brazil-2027.json" },
+  { label: "Capcom Cup 13", file: "data/capcom-cup-13/capcom-cup-13.json" },
   { label: "Evo Japan 2027", file: "data/evo-japan-2027/evo-japan-2027.json" },
   { label: "Frosty Faustings XVII", file: "data/frosty-faustings-xvii/frosty-faustings-xvii.json" },
   { label: "Genesis X3", file: "data/genesis-x3/genesis-x3.json" },

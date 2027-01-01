@@ -62,7 +62,7 @@ def get_task(series, prefixes, today):
 
 
 def list_images(base, page):
-    urls = re.findall(r"""(?:src|href|content|data-orig-file)=["']([^"']+?\.(?:png|jpe?g|webp)(?:\?[^"']*)?)["']""", page, re.I)
+    urls = re.findall(r"""(?:src|href|content|data-orig-file)=["']([^"']+?\.(?:png|jpe?g|webp|avif)(?:\?[^"']*)?)["']""", page, re.I)
     return list(dict.fromkeys(urllib.parse.urljoin(base, html.unescape(url)) for url in urls))
 
 
@@ -99,7 +99,7 @@ def check_page(url, out, seen):
             continue
         seen.add(digest)  # don't list it again for another page
         new += 1
-        extension = {b"\x89PNG": "png", b"RIFF": "webp"}.get(image[:4], "jpg")
+        extension = Image.open(io.BytesIO(image)).format.lower()
         path = out / f"{digest}.{extension}"
         path.write_bytes(image)
         print(f"  NEW IMAGE {path} from {image_url}")

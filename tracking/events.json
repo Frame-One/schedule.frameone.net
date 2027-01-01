@@ -35,6 +35,33 @@
     "notes": "The Japanese site, https://www.evojapan.gg/, may have news first. Search in Japanese too: EVO Japan 配信スケジュール."
   },
   {
+    "series": "Evo Singapore",
+    "prefix": "evo-singapore-",
+    "timezone": "Asia/Singapore",
+    "weight": 8,
+    "pages": ["https://evosingapore.gg/", "https://tekkenworldtour.com/finals"],
+    "search": "Evo Singapore stream schedule Tekken World Tour Finals",
+    "notes": "Hosts the Tekken World Tour Finals, which start a day earlier. Include that day if it is streamed."
+  },
+  {
+    "series": "Evo Brazil",
+    "prefix": "evo-brazil-",
+    "timezone": "America/Sao_Paulo",
+    "weight": 8,
+    "pages": ["https://www.evobrazil.gg/"],
+    "search": "Evo Brazil stream schedule",
+    "notes": "The site is in Portuguese. Search in Portuguese too: Evo Brazil programação transmissão."
+  },
+  {
+    "series": "Capcom Cup",
+    "prefix": "capcom-cup-",
+    "timezone": "Asia/Tokyo",
+    "weight": 9,
+    "pages": ["https://sf.esports.capcom.com/cpt/"],
+    "search": "Capcom Cup Street Fighter League World Championship stream schedule",
+    "notes": "Shares its dates with the Street Fighter League World Championship: include both. Search in Japanese too: CAPCOM CUP 配信スケジュール."
+  },
+  {
     "series": "Combo Breaker",
     "prefix": "combo-breaker-",
     "timezone": "America/Chicago",

@@ -5,6 +5,7 @@ const EVENTS = [
   { label: "Genesis X3", file: "data/genesis-x3/genesis-x3.json" },
   { label: "Frosty Faustings XIX", file: "data/frosty-faustings-xix/frosty-faustings-xix.json" },
   { label: "Genesis X4", file: "data/genesis-x4/genesis-x4.json" },
+  { label: "CEO 2027", file: "data/ceo-2027/ceo-2027.json" },
 ];
 
 const ADDITIONAL_TIMEZONES = [

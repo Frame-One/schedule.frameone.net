@@ -524,20 +524,6 @@ img.stream-icon {
   object-fit: contain;
 }
 
-div.event-game-icon {
-  background: rgba(255,255,255,0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 7px;
-  font-weight: 700;
-  color: rgba(0,0,0,0.6);
-}
-
-img.event-game-icon {
-  background: none;
-}
-
 .event-text {
   display: flex;
   flex-direction: column;
@@ -579,7 +565,7 @@ img.event-game-icon {
 
 /* Long events have room for wide logos, which are tiny at the normal width */
 @container (min-width: 260px) {
-  img.event-game-icon {
+  .event-game-icon {
     max-width: 96px;
   }
 }

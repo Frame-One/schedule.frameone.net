@@ -48,7 +48,7 @@ GAME_FIELDS = {
 }
 LIBRARY_FIELDS = {
     "name": (str, True),
-    "icon": (str, True),
+    "icon": (str, False),
     "aliases": (list, False),
 }
 MAY_BE_EMPTY = {"phase", "footerText"}

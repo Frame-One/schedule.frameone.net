@@ -64,6 +64,8 @@ To add a game, put its logo in `img` and add a line to `games.json`:
 {"name": "Street Fighter 6", "icon": "img/sf6.png", "aliases": ["SF6"]}
 ```
 
+Leave out `icon` if you don't have a logo yet. Games without a logo, or that aren't in the library, get a generic icon.
+
 Logos should be PNGs with a transparent background, cropped to the edges of the logo, and at most 256 pixels wide and 128 pixels high. Logos are the property of their publishers and are used here only to identify each game.
 
 ## Updating the Site

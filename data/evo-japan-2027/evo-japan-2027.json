@@ -1,0 +1,13 @@
+{
+  "eventName": "Evo Japan 2027",
+  "logo": "data/evo-japan-2027/logo.png",
+  "timezone": "Asia/Tokyo",
+  "website": "https://www.evojapan.gg/en",
+  "footerText": "EVOJAPAN.GG",
+  "weight": 9,
+  "days": [
+    { "date": "2027-04-29" },
+    { "date": "2027-04-30" },
+    { "date": "2027-05-01" }
+  ]
+}

@@ -1,6 +1,7 @@
 const EVENTS = [
   { label: "Event Name", file: "data/template/template.json" },
   { label: "Test Event", file: "data/test-event/test-event.json" },
+  { label: "Evo Japan 2027", file: "data/evo-japan-2027/evo-japan-2027.json" },
   { label: "Frosty Faustings XVII", file: "data/frosty-faustings-xvii/frosty-faustings-xvii.json" },
   { label: "Genesis X3", file: "data/genesis-x3/genesis-x3.json" },
   { label: "Frosty Faustings XIX", file: "data/frosty-faustings-xix/frosty-faustings-xix.json" },
@@ -874,9 +875,9 @@ function buildTzRow(tz, timeSlots, displayTz, eventDayName, gridCols, isEventRow
     const cell = document.createElement("div");
     cell.className = span === 1 ? "tz-time-cell half-width" : "tz-time-cell";
     cell.style.gridColumn = `span ${span}`;
-    if (getDateInTz(iso, tz.iana) > eventDayName) {
-      cell.classList.add("next-day-cell");
-    }
+    const date = getDateInTz(iso, tz.iana);
+    if (date > eventDayName) cell.classList.add("next-day-cell");
+    if (date < eventDayName) cell.classList.add("previous-day-cell");
     cell.textContent = formatTime(iso, tz.iana);
     row.appendChild(cell);
   });
@@ -903,7 +904,6 @@ function renderTimezones(data, eventTz, displayTz) {
 
   const title = document.createElement("div");
   title.className = "tz-divider-title";
-  title.innerHTML = "<span>Additional Time Zones (Blue text means next day)</span>";
   section.appendChild(title);
 
   const grid = document.createElement("div");
@@ -918,6 +918,14 @@ function renderTimezones(data, eventTz, displayTz) {
   });
 
   section.appendChild(grid);
+
+  const key = [["previous-day-cell", "Yellow means previous day"], ["next-day-cell", "Blue means next day"]]
+    .filter(([name]) => grid.querySelector(`.${name}`))
+    .map(([, text]) => text)
+    .join(", ");
+  const heading = document.createElement("span");
+  heading.textContent = `Additional Time Zones${key ? ` (${key})` : ""}`;
+  title.appendChild(heading);
 }
 
 document.addEventListener("DOMContentLoaded", init);

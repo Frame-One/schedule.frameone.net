@@ -23,7 +23,16 @@
     "weight": 10,
     "pages": ["https://evo.gg/schedule/", "https://evo.gg/events/"],
     "search": "Evo Las Vegas fighting game stream schedule",
-    "notes": "Only the main event in Las Vegas. The schedule page also has showcase, cosplay and meet and greet schedules: use only the stream schedule."
+    "notes": "Only the main event in Las Vegas. Other countries are tracked separately. The schedule page also has showcase, cosplay and meet and greet schedules: use only the stream schedule."
+  },
+  {
+    "series": "Evo Japan",
+    "prefix": "evo-japan-",
+    "timezone": "Asia/Tokyo",
+    "weight": 9,
+    "pages": ["https://www.evojapan.gg/en"],
+    "search": "Evo Japan stream schedule",
+    "notes": "The Japanese site, https://www.evojapan.gg/, may have news first. Search in Japanese too: EVO Japan 配信スケジュール."
   },
   {
     "series": "Combo Breaker",

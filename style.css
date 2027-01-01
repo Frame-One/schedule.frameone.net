@@ -652,6 +652,10 @@ img.stream-icon {
   border-bottom: none;
 }
 
+.tz-time-cell.previous-day-cell {
+  color: #f6c667;
+}
+
 .tz-time-cell.next-day-cell {
   color: #5bc0eb;
 }

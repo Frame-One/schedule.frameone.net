@@ -34,10 +34,13 @@ def fetch(url):
         return response.geturl(), response.read(MAX_BYTES)
 
 
-def find_event(prefix, today):
+def find_event(prefix, prefixes, today):
     """The series' current or next event in data/, if it has one."""
     found = []
     for path in (ROOT / "data").glob(f"{prefix}*/*.json"):
+        # evo-japan-2027 starts with "evo-" too, but belongs to the longer "evo-japan-"
+        if max((p for p in prefixes if path.parent.name.startswith(p)), key=len) != prefix:
+            continue
         event = json.loads(path.read_text(encoding="utf-8"))
         days = [date.fromisoformat(day["date"]) for day in event["days"]]
         if days[-1] >= today:
@@ -45,8 +48,8 @@ def find_event(prefix, today):
     return min(found, key=lambda item: item[:2]) if found else None
 
 
-def get_task(series, today):
-    found = find_event(series["prefix"], today)
+def get_task(series, prefixes, today):
+    found = find_event(series["prefix"], prefixes, today)
     if not found:
         # Dates are announced months ahead, so once a week is enough
         return "FIND DATES", today.weekday() == 0, "no upcoming event in data/"
@@ -114,8 +117,10 @@ def main():
 
     seen = set(json.loads((ROOT / "tracking/seen.json").read_text(encoding="utf-8")))
     due = 0
-    for series in json.loads((ROOT / "tracking/events.json").read_text(encoding="utf-8")):
-        task, is_due, reason = get_task(series, args.today)
+    tracked = json.loads((ROOT / "tracking/events.json").read_text(encoding="utf-8"))
+    prefixes = [series["prefix"] for series in tracked]
+    for series in tracked:
+        task, is_due, reason = get_task(series, prefixes, args.today)
         if not (is_due or args.all):
             print(f"SKIP {series['series']}: {reason}")
             continue

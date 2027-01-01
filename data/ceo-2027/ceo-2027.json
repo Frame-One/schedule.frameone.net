@@ -1,0 +1,12 @@
+{
+  "eventName": "CEO 2027",
+  "timezone": "America/New_York",
+  "website": "https://ceogaming.org/",
+  "footerText": "CEOGAMING.ORG",
+  "weight": 7,
+  "days": [
+    { "date": "2027-09-03" },
+    { "date": "2027-09-04" },
+    { "date": "2027-09-05" }
+  ]
+}

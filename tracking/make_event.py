@@ -5,7 +5,7 @@
 
 Times are in the event's own timezone, in 24-hour form. An end time at or
 before the start is on the next day. If the event file exists, its other
-fields and stream logos are kept. A new event is added to the list in app.js.
+fields and stream logos are kept.
 
     name: Evo 2026
     timezone: America/Los_Angeles
@@ -100,19 +100,6 @@ def parse(text):
     return {**event, "days": days}
 
 
-def add_to_site(event_id, name):
-    """List the event in app.js, where the site looks for events."""
-    path = ROOT / "app.js"
-    app = path.read_text(encoding="utf-8")
-    file = f"data/{event_id}/{event_id}.json"
-    if f'"{file}"' in app:
-        return
-    entry = f"  {{ label: {json.dumps(name, ensure_ascii=False)}, file: \"{file}\" }},\n"
-    updated = re.sub(r"(const EVENTS = \[\n.*?)(\];)", lambda m: m[1] + entry + m[2], app, count=1, flags=re.S)
-    path.write_text(updated, encoding="utf-8")
-    print("Added to the list in app.js")
-
-
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -133,7 +120,6 @@ def main():
     text = re.sub(r"\{\s+(\"(?:game|date)\": [^{}\[\]]*?)\s+\}", lambda m: "{ " + re.sub(r"\s*\n\s*", " ", m[1]) + " }", text)
     path.write_text(text + "\n", encoding="utf-8")
     print(f"Wrote {path.relative_to(ROOT)}")
-    add_to_site(event_id, event["eventName"])
 
 
 if __name__ == "__main__":
